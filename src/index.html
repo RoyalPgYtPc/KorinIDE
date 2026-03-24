@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Korin IDE</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Title bar drag region -->
+  <div id="titlebar">
+    <span id="app-name">Korin</span>
+    <span id="folder-name"></span>
+  </div>
+
+  <div id="app">
+
+    <!-- Sidebar: file explorer -->
+    <aside id="sidebar">
+      <div id="sidebar-header">
+        <span>Explorer</span>
+        <button id="open-folder-btn" title="Open Folder">📂</button>
+      </div>
+      <div id="file-tree">
+        <p class="hint">Click 📂 to open a folder</p>
+      </div>
+    </aside>
+
+    <!-- Main area: tabs + editor -->
+    <main id="editor-area">
+
+      <div id="tabs-bar">
+        <!-- Tabs are added here dynamically -->
+        <p class="hint" id="no-tabs-hint">No file open — click a file in the explorer</p>
+      </div>
+
+      <div id="editor-wrapper">
+        <textarea id="editor" spellcheck="false" placeholder="Open a file to start editing..."></textarea>
+      </div>
+
+    </main>
+
+  </div>
+
+  <div id="statusbar">
+    <span id="status-file">No file open</span>
+    <span id="status-saved"></span>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
