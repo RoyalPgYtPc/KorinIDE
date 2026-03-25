@@ -1,0 +1,48 @@
+<svg width="1280" height="720" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" aria-labelledby="splash-title">
+  <!-- Full dark background -->
+  <rect width="1280" height="720" fill="#0f0f0f"/>
+
+  <!-- Large centered K -->
+  <path d="M380 140 L380 580 L380 360 L780 140 L380 360 L780 580" 
+        fill="none" 
+        stroke="#7c6af7" 
+        stroke-width="92" 
+        stroke-linecap="round" 
+        stroke-linejoin="round"/>
+
+  <!-- Subtle inner highlight -->
+  <path d="M380 140 L380 580 L380 360 L780 140 L380 360 L780 580" 
+        fill="none" 
+        stroke="#a78bfa" 
+        stroke-width="92" 
+        stroke-linecap="round" 
+        stroke-linejoin="round" 
+        opacity="0.16"/>
+
+  <!-- KORIN text -->
+  <text x="640" y="460" 
+        font-family="'Segoe UI', system-ui, sans-serif" 
+        font-size="98" 
+        font-weight="700" 
+        fill="#e8e8e8" 
+        text-anchor="middle" 
+        letter-spacing="-2.5px">KORIN</text>
+
+  <!-- IDE badge -->
+  <rect x="542" y="490" rx="10" ry="10" width="196" height="52" fill="#4a3fb0"/>
+  <text x="640" y="525" 
+        font-family="'Segoe UI', system-ui, sans-serif" 
+        font-size="29" 
+        font-weight="700" 
+        fill="#c0b8ff" 
+        text-anchor="middle" 
+        letter-spacing="3.8px">IDE</text>
+
+  <!-- Tagline -->
+  <text x="640" y="590" 
+        font-family="'Segoe UI', system-ui, sans-serif" 
+        font-size="19" 
+        fill="#606060" 
+        text-anchor="middle" 
+        letter-spacing="1px">lightweight • minimalist</text>
+</svg>

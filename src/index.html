@@ -2,15 +2,29 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Korin IDE</title>
+  <link rel="icon" type="image/svg+xml" href="../logo.svg" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-
   <div id="titlebar">
-    <span id="app-name">Korin</span>
-    <span id="folder-name"></span>
+    <div id="brand-lockup">
+      <img id="app-logo" src="../logo.svg" alt="Korin IDE logo" />
+      <div id="title-copy">
+        <span id="app-name">Korin IDE</span>
+        <span id="folder-name">No folder open</span>
+      </div>
+    </div>
+    <div id="titlebar-actions">
+      <span id="folder-path">Open a folder to get started</span>
+      <button class="icon-btn" id="open-settings-btn" type="button" title="Settings">
+        <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M8 2.2l.6 1.5a4.8 4.8 0 011.4.6l1.5-.6 1 1.7-1.1 1.1c.1.4.2.8.2 1.2s-.1.8-.2 1.2l1.1 1.1-1 1.7-1.5-.6a4.8 4.8 0 01-1.4.6L8 13.8l-1.6-.2-.6-1.5a4.8 4.8 0 01-1.4-.6l-1.5.6-1-1.7L3 9.3a4.7 4.7 0 010-2.4L1.9 5.8l1-1.7 1.5.6a4.8 4.8 0 011.4-.6L6.4 2 8 2.2z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>
+          <circle cx="8" cy="8" r="1.8" stroke="currentColor" stroke-width="1.1"/>
+        </svg>
+      </button>
+    </div>
   </div>
 
   <div id="app">
@@ -18,25 +32,25 @@
       <div id="sidebar-header">
         <span>Explorer</span>
         <div id="sidebar-actions">
-          <button class="icon-btn" id="new-file-btn" title="New File">
+          <button class="icon-btn" id="new-file-btn" type="button" title="New File">
             <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M9 2H4a1 1 0 00-1 1v10a1 1 0 001 1h8a1 1 0 001-1V6l-4-4z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
               <path d="M9 2v4h4" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
               <path d="M8 9v4M6 11h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
             </svg>
           </button>
-          <button class="icon-btn" id="new-folder-btn" title="New Folder">
+          <button class="icon-btn" id="new-folder-btn" type="button" title="New Folder">
             <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M2 4.5A1.5 1.5 0 013.5 3h3l1.5 1.5H12.5A1.5 1.5 0 0114 6v5.5A1.5 1.5 0 0112.5 13h-9A1.5 1.5 0 012 11.5V4.5z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
               <path d="M8 8v4M6 10h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
             </svg>
           </button>
-          <button class="icon-btn" id="open-folder-btn" title="Open Folder">
+          <button class="icon-btn" id="open-folder-btn" type="button" title="Open Folder">
             <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M2 4.5A1.5 1.5 0 013.5 3h3l1.5 1.5H12.5A1.5 1.5 0 0114 6v5.5A1.5 1.5 0 0112.5 13h-9A1.5 1.5 0 012 11.5V4.5z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
             </svg>
           </button>
-          <button class="icon-btn" id="refresh-btn" title="Refresh">
+          <button class="icon-btn" id="refresh-btn" type="button" title="Refresh">
             <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M13.5 8A5.5 5.5 0 112.5 5.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
               <path d="M2.5 2.5v3h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -44,27 +58,300 @@
           </button>
         </div>
       </div>
+
+      <div id="explorer-tools">
+        <label class="search-shell" for="tree-search">
+          <svg class="search-icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.2"/>
+            <path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+          <input id="tree-search" type="text" placeholder="Filter files" spellcheck="false" />
+        </label>
+        <p id="selection-context">Create in project root</p>
+      </div>
+
       <div id="file-tree">
-        <p class="hint">Click the folder icon to open a project</p>
+        <p class="hint">Open a folder to start editing</p>
       </div>
     </aside>
 
+    <div id="sidebar-resize-handle" role="separator" aria-label="Resize explorer"></div>
+
     <main id="editor-area">
       <div id="tabs-bar">
-        <p class="hint" id="no-tabs-hint">No file open — click a file in the explorer</p>
+        <p class="hint" id="no-tabs-hint">No file open - pick a file from the explorer</p>
       </div>
-      <div id="monaco-container"></div>
+
+      <div id="workspace-shell">
+        <div id="editor-stack">
+          <div id="empty-state">
+            <div class="empty-card">
+              <div id="empty-splash-frame">
+                <img id="empty-splash" src="../spash.svg" alt="Korin IDE splash artwork" />
+              </div>
+              <p class="empty-kicker">Workspace Ready</p>
+              <h1>Open a project and start shaping code.</h1>
+              <p class="empty-copy">
+                Filter the explorer, create files in the selected folder, and use quick shortcuts to stay in flow.
+              </p>
+              <div class="shortcut-row">
+                <span class="shortcut-pill">Ctrl/Cmd + S</span>
+                <span class="shortcut-pill">Save file</span>
+              </div>
+              <div class="shortcut-row">
+                <span class="shortcut-pill">Ctrl/Cmd + Shift + S</span>
+                <span class="shortcut-pill">Save all</span>
+              </div>
+              <div class="shortcut-row">
+                <span class="shortcut-pill">Ctrl/Cmd + W</span>
+                <span class="shortcut-pill">Close tab</span>
+              </div>
+              <div class="shortcut-row">
+                <span class="shortcut-pill">Ctrl/Cmd + `</span>
+                <span class="shortcut-pill">Toggle terminal</span>
+              </div>
+            </div>
+          </div>
+          <div id="monaco-container"></div>
+        </div>
+
+        <aside id="utility-panel" aria-hidden="true">
+          <div id="utility-header">
+            <div id="utility-tabs">
+              <button class="utility-tab active" id="preview-tab-btn" type="button">Preview</button>
+              <button class="utility-tab" id="assistant-tab-btn" type="button">AI</button>
+            </div>
+            <button class="utility-btn" id="utility-hide-btn" type="button">Hide</button>
+          </div>
+
+          <section class="utility-view active" id="preview-view">
+            <div class="utility-toolbar">
+              <div class="utility-copy">
+                <span class="utility-label">Live Preview</span>
+                <span class="utility-meta" id="preview-target">Open an HTML file to preview it</span>
+              </div>
+              <div class="utility-actions">
+                <button class="utility-btn" id="preview-refresh-btn" type="button">Refresh</button>
+              </div>
+            </div>
+            <div class="utility-empty" id="preview-empty">
+              <p>Open an HTML file to see a live preview.</p>
+              <p>Unsaved edits in the active page update automatically.</p>
+            </div>
+            <iframe
+              id="preview-frame"
+              title="Live preview"
+              sandbox="allow-forms allow-modals allow-pointer-lock allow-popups allow-same-origin allow-scripts"
+            ></iframe>
+          </section>
+
+          <section class="utility-view" id="assistant-view">
+            <div class="utility-toolbar">
+              <div class="utility-copy">
+                <span class="utility-label">AI Assistant</span>
+                <span class="utility-meta" id="ai-context">Use Codex/OpenAI, GitHub Copilot, GitHub Models, or a custom endpoint</span>
+              </div>
+            </div>
+
+            <div class="ai-settings-grid">
+              <label class="ai-field">
+                <span>Provider</span>
+                <select id="ai-provider-select">
+                  <option value="openai">OpenAI / Codex</option>
+                  <option value="copilot">GitHub Copilot</option>
+                  <option value="github-models">GitHub Models</option>
+                  <option value="custom">Custom</option>
+                </select>
+              </label>
+              <label class="ai-field">
+                <span>Model</span>
+                <input id="ai-model-input" type="text" spellcheck="false" placeholder="gpt-4.1-mini" />
+              </label>
+              <label class="ai-field ai-field-wide">
+                <span>Endpoint</span>
+                <input id="ai-endpoint-input" type="text" spellcheck="false" placeholder="https://api.openai.com/v1/responses" />
+              </label>
+              <label class="ai-field ai-field-wide">
+                <span id="ai-key-label">API Key</span>
+                <input id="ai-key-input" type="password" spellcheck="false" placeholder="sk-..." />
+              </label>
+              <p class="ai-note ai-field-wide" id="ai-provider-note">Preset support for Codex/OpenAI, GitHub Copilot, GitHub Models, and custom OpenAI-style endpoints.</p>
+            </div>
+
+            <div class="ai-github-row">
+              <label class="ai-toggle" for="ai-include-git-toggle">
+                <input id="ai-include-git-toggle" type="checkbox" />
+                <span>Include Git branch, status, and diff</span>
+              </label>
+              <button class="utility-btn" id="ai-refresh-git-btn" type="button">Refresh Git</button>
+            </div>
+
+            <div id="ai-git-summary">Open a Git-backed workspace for commit, PR, and review help.</div>
+
+            <div class="ai-quick-actions">
+              <button class="utility-btn ai-prompt-btn" type="button" data-prompt="Explain the selected code clearly and point out the important moving parts.">Explain</button>
+              <button class="utility-btn ai-prompt-btn" type="button" data-prompt="Improve this code while keeping the same behavior. Return the revised code first, then short notes.">Improve</button>
+              <button class="utility-btn ai-prompt-btn" type="button" data-prompt="Find likely bugs, edge cases, and missing checks in this code. Be concrete.">Debug</button>
+              <button class="utility-btn ai-prompt-btn" type="button" data-prompt="Write focused tests for this file or selection.">Tests</button>
+              <button class="utility-btn ai-prompt-btn" type="button" data-prompt="Review the current Git diff like a pull request review. Focus on bugs, regressions, risky behavior changes, and missing tests.">Review Diff</button>
+              <button class="utility-btn ai-prompt-btn" type="button" data-prompt="Write three concise git commit message options for the current Git changes. Prefer conventional commit style when it fits.">Commit Msg</button>
+              <button class="utility-btn ai-prompt-btn" type="button" data-prompt="Write a GitHub pull request title and description for the current Git changes. Keep it concise and scannable.">PR Summary</button>
+            </div>
+
+            <label class="ai-field ai-field-wide" id="ai-prompt-shell">
+              <span>Prompt</span>
+              <textarea id="ai-prompt-input" spellcheck="false" placeholder="Ask about the active file or current selection..."></textarea>
+            </label>
+
+            <div id="ai-actions">
+              <button class="utility-btn utility-btn-primary" id="ai-send-btn" type="button">Ask AI</button>
+              <button class="utility-btn" id="ai-insert-btn" type="button">Insert Result</button>
+              <button class="utility-btn" id="ai-clear-btn" type="button">Clear</button>
+            </div>
+
+            <div id="ai-response">AI responses will appear here.</div>
+          </section>
+        </aside>
+      </div>
+
+      <section id="terminal-panel" aria-hidden="true">
+        <div id="terminal-header">
+          <div id="terminal-meta">
+            <span id="terminal-title">Terminal</span>
+            <span id="terminal-cwd">No workspace selected</span>
+          </div>
+          <div id="terminal-actions">
+            <button class="terminal-btn" id="terminal-clear-btn" type="button">Clear</button>
+            <button class="terminal-btn" id="terminal-stop-btn" type="button">Stop</button>
+            <button class="terminal-btn" id="terminal-hide-btn" type="button">Hide</button>
+          </div>
+        </div>
+        <div id="terminal-output">
+          <div class="terminal-entry terminal-system">Open a folder and run a command to get started.</div>
+        </div>
+        <form id="terminal-form">
+          <span id="terminal-prompt">$</span>
+          <input id="terminal-input" type="text" spellcheck="false" placeholder="Run a command in the selected folder" />
+        </form>
+      </section>
     </main>
   </div>
 
-  <!-- Inline input popup for new file/folder name -->
   <div id="input-overlay" class="hidden">
     <div id="input-popup">
       <p id="input-label">New file name</p>
       <input id="input-field" type="text" spellcheck="false" />
       <div id="input-actions">
-        <button id="input-cancel">Cancel</button>
-        <button id="input-confirm">Create</button>
+        <button id="input-cancel" type="button">Cancel</button>
+        <button id="input-confirm" type="button">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings-overlay" class="hidden">
+    <div id="settings-modal">
+      <div id="settings-header">
+        <div id="settings-heading">
+          <p class="settings-kicker">Phase 5</p>
+          <h2>Settings</h2>
+          <p class="settings-lead">Tune the editor, switch themes instantly, and keep release commands close at hand.</p>
+        </div>
+        <div id="settings-header-actions">
+          <button class="utility-btn" id="settings-reset-btn" type="button">Reset</button>
+          <button class="utility-btn" id="settings-close-btn" type="button">Close</button>
+        </div>
+      </div>
+
+      <div id="settings-body">
+        <section class="settings-section">
+          <h3>Appearance</h3>
+          <div class="settings-grid">
+            <label class="settings-field">
+              <span>Theme</span>
+              <select id="setting-theme-select">
+                <option value="violet">Neon Violet</option>
+                <option value="slate">Steel Slate</option>
+                <option value="ember">Ember Night</option>
+              </select>
+            </label>
+            <div class="settings-field settings-field-wide">
+              <span>Theme Preview</span>
+              <div class="theme-option-row">
+                <button class="theme-option" id="theme-option-violet" data-theme-option="violet" type="button">
+                  <span class="theme-option-swatches">
+                    <i class="theme-chip theme-chip-violet-1"></i>
+                    <i class="theme-chip theme-chip-violet-2"></i>
+                    <i class="theme-chip theme-chip-violet-3"></i>
+                  </span>
+                  <strong>Neon Violet</strong>
+                  <small>Original Korin look</small>
+                </button>
+                <button class="theme-option" id="theme-option-slate" data-theme-option="slate" type="button">
+                  <span class="theme-option-swatches">
+                    <i class="theme-chip theme-chip-slate-1"></i>
+                    <i class="theme-chip theme-chip-slate-2"></i>
+                    <i class="theme-chip theme-chip-slate-3"></i>
+                  </span>
+                  <strong>Steel Slate</strong>
+                  <small>Cooler and calmer</small>
+                </button>
+                <button class="theme-option" id="theme-option-ember" data-theme-option="ember" type="button">
+                  <span class="theme-option-swatches">
+                    <i class="theme-chip theme-chip-ember-1"></i>
+                    <i class="theme-chip theme-chip-ember-2"></i>
+                    <i class="theme-chip theme-chip-ember-3"></i>
+                  </span>
+                  <strong>Ember Night</strong>
+                  <small>Warmer contrast</small>
+                </button>
+              </div>
+            </div>
+            <label class="settings-field">
+              <span>Editor Font Size</span>
+              <input id="setting-font-size-input" type="range" min="12" max="20" step="1" />
+              <strong class="settings-value" id="setting-font-size-value">14 px</strong>
+            </label>
+            <label class="settings-field settings-check" for="setting-word-wrap-toggle">
+              <input id="setting-word-wrap-toggle" type="checkbox" />
+              <span>Wrap long lines in the editor</span>
+            </label>
+            <label class="settings-field settings-check" for="setting-minimap-toggle">
+              <input id="setting-minimap-toggle" type="checkbox" />
+              <span>Show editor minimap</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3>Workspace</h3>
+          <div class="settings-grid">
+            <label class="settings-field settings-check" for="setting-preview-auto-refresh-toggle">
+              <input id="setting-preview-auto-refresh-toggle" type="checkbox" />
+              <span>Refresh live preview while typing</span>
+            </label>
+            <label class="settings-field">
+              <span>Terminal Height</span>
+              <input id="setting-terminal-height-input" type="range" min="160" max="360" step="20" />
+              <strong class="settings-value" id="setting-terminal-height-value">220 px</strong>
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3>Packaged Releases</h3>
+          <p class="settings-copy">Release builds are configured through Electron Builder and output to the <code>release</code> folder.</p>
+          <div class="release-command-list">
+            <code>npm run pack</code>
+            <code>npm run dist</code>
+            <code>npm run dist:win</code>
+            <code>npm run dist:portable</code>
+          </div>
+        </section>
+
+        <div id="settings-footer">
+          <span>Shortcut: <code>Ctrl/Cmd + ,</code></span>
+          <span>Output: <code>release/</code></span>
+        </div>
       </div>
     </div>
   </div>
@@ -72,6 +359,13 @@
   <div id="statusbar">
     <span id="status-file">No file open</span>
     <span id="status-right">
+      <button id="open-settings-status-btn" class="status-btn" type="button">Settings</button>
+      <button id="toggle-preview-btn" class="status-btn" type="button">Preview</button>
+      <button id="toggle-assistant-btn" class="status-btn" type="button">AI</button>
+      <button id="run-python-btn" class="status-btn" type="button">Run Python</button>
+      <button id="toggle-terminal-btn" class="status-btn" type="button">Terminal</button>
+      <span id="status-tabs"></span>
+      <span id="status-cursor"></span>
       <span id="status-lang"></span>
       <span id="status-saved"></span>
     </span>

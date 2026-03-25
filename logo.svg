@@ -1,0 +1,48 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-labelledby="korin-icon-title">
+  
+  <rect 
+    width="512" 
+    height="512" 
+    rx="96" 
+    fill="#0f0f0f"/>
+
+  <!-- Stylized K (scaled and centered, clean strokes) -->
+  <path 
+    d="M148 112 L148 400 L148 256 L312 112 L148 256 L312 400" 
+    fill="none" 
+    stroke="#7c6af7" 
+    stroke-width="78" 
+    stroke-linecap="round" 
+    stroke-linejoin="round"/>
+
+  <!-- Subtle inner highlight for depth (optional but nice) -->
+  <path 
+    d="M148 112 L148 400 L148 256 L312 112 L148 256 L312 400" 
+    fill="none" 
+    stroke="#a78bfa" 
+    stroke-width="78" 
+    stroke-linecap="round" 
+    stroke-linejoin="round" 
+    opacity="0.15"/>
+
+  <!-- KORIN IDE text at bottom -->
+  <text 
+    x="256" 
+    y="455" 
+    font-family="'Segoe UI', system-ui, sans-serif" 
+    font-size="52" 
+    font-weight="700" 
+    fill="#e8e8e8" 
+    text-anchor="middle" 
+    letter-spacing="-1.5px">KORIN</text>
+  
+  <text 
+    x="256" 
+    y="492" 
+    font-family="'Segoe UI', system-ui, sans-serif" 
+    font-size="21" 
+    font-weight="700" 
+    fill="#4a3fb0" 
+    text-anchor="middle" 
+    letter-spacing="3.5px">IDE</text>
+</svg>
