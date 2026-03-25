@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, Menu } = require('electron')
+const { app, BrowserWindow, ipcMain, dialog } = require('electron')
 const path = require('path')
 const fs = require('fs')
 
@@ -10,74 +10,88 @@ function createWindow() {
     minHeight: 500,
     backgroundColor: '#0f0f0f',
     titleBarStyle: 'hidden',
-    titleBarOverlay: {
-      color: '#0f0f0f',
-      symbolColor: '#888888',
-      height: 36
-    },
+    titleBarOverlay: { color: '#0f0f0f', symbolColor: '#888888', height: 36 },
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      webSecurity: false
     }
   })
-
   win.loadFile(path.join(__dirname, 'index.html'))
 }
 
-// ── Open folder ──────────────────────────────────────────────
+// ── Open folder ───────────────────────────────────────────────
 ipcMain.handle('open-folder', async () => {
   const result = await dialog.showOpenDialog({ properties: ['openDirectory'] })
   if (result.canceled || result.filePaths.length === 0) return null
-
   const folderPath = result.filePaths[0]
-  const tree = buildFileTree(folderPath)
-  return { path: folderPath, tree }
+  return { path: folderPath, tree: buildFileTree(folderPath) }
 })
 
-// ── Read file ────────────────────────────────────────────────
+// ── Refresh folder tree ───────────────────────────────────────
+ipcMain.handle('refresh-folder', async (_, folderPath) => {
+  return { path: folderPath, tree: buildFileTree(folderPath) }
+})
+
+// ── Read file ─────────────────────────────────────────────────
 ipcMain.handle('read-file', async (_, filePath) => {
-  try {
-    const content = fs.readFileSync(filePath, 'utf8')
-    return { success: true, content }
-  } catch (err) {
-    return { success: false, error: err.message }
-  }
+  try { return { success: true, content: fs.readFileSync(filePath, 'utf8') } }
+  catch (err) { return { success: false, error: err.message } }
 })
 
-// ── Save file ────────────────────────────────────────────────
+// ── Save file ─────────────────────────────────────────────────
 ipcMain.handle('save-file', async (_, { filePath, content }) => {
-  try {
-    fs.writeFileSync(filePath, content, 'utf8')
-    return { success: true }
-  } catch (err) {
-    return { success: false, error: err.message }
-  }
+  try { fs.writeFileSync(filePath, content, 'utf8'); return { success: true } }
+  catch (err) { return { success: false, error: err.message } }
 })
 
-// ── Build file tree from a folder ───────────────────────────
+// ── Create file ───────────────────────────────────────────────
+ipcMain.handle('create-file', async (_, { dirPath, name }) => {
+  const filePath = path.join(dirPath, name)
+  try {
+    if (fs.existsSync(filePath)) return { success: false, error: 'File already exists' }
+    fs.writeFileSync(filePath, '', 'utf8')
+    return { success: true, filePath }
+  } catch (err) { return { success: false, error: err.message } }
+})
+
+// ── Create folder ─────────────────────────────────────────────
+ipcMain.handle('create-folder', async (_, { dirPath, name }) => {
+  const folderPath = path.join(dirPath, name)
+  try {
+    if (fs.existsSync(folderPath)) return { success: false, error: 'Folder already exists' }
+    fs.mkdirSync(folderPath)
+    return { success: true, folderPath }
+  } catch (err) { return { success: false, error: err.message } }
+})
+
+// ── Delete item ───────────────────────────────────────────────
+ipcMain.handle('delete-item', async (_, itemPath) => {
+  try {
+    const stat = fs.statSync(itemPath)
+    if (stat.isDirectory()) fs.rmSync(itemPath, { recursive: true })
+    else fs.unlinkSync(itemPath)
+    return { success: true }
+  } catch (err) { return { success: false, error: err.message } }
+})
+
+// ── Build file tree ───────────────────────────────────────────
 function buildFileTree(dirPath) {
   const name = path.basename(dirPath)
   const stat = fs.statSync(dirPath)
-
-  if (!stat.isDirectory()) {
-    return { name, path: dirPath, type: 'file' }
-  }
-
-  // Skip hidden folders and node_modules
+  if (!stat.isDirectory()) return { name, path: dirPath, type: 'file' }
   let children = []
   try {
     children = fs.readdirSync(dirPath)
       .filter(f => !f.startsWith('.') && f !== 'node_modules')
       .map(f => buildFileTree(path.join(dirPath, f)))
       .sort((a, b) => {
-        // Folders first, then files
         if (a.type === 'folder' && b.type !== 'folder') return -1
         if (a.type !== 'folder' && b.type === 'folder') return 1
         return a.name.localeCompare(b.name)
       })
   } catch (_) {}
-
   return { name, path: dirPath, type: 'folder', children }
 }
 
