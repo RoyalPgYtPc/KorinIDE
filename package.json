@@ -24,22 +24,28 @@
     "productName": "Korin IDE",
     "asar": true,
     "directories": {
-      "output": "release"
+      "output": "release",
+      "buildResources": "build"
     },
     "files": [
       "src/**/*",
       "package.json",
+      "build/icon.png",
       "logo.svg",
       "spash.svg"
     ],
     "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
     "win": {
+      "icon": "icon.ico",
       "target": [
         "nsis",
         "portable"
       ]
     },
     "nsis": {
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico",
+      "installerHeaderIcon": "icon.ico",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
     }

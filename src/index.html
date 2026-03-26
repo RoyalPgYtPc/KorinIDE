@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Korin IDE</title>
+  <link rel="icon" type="image/png" href="../build/icon.png" sizes="512x512" />
   <link rel="icon" type="image/svg+xml" href="../logo.svg" />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -251,10 +252,13 @@
   <div id="settings-overlay" class="hidden">
     <div id="settings-modal">
       <div id="settings-header">
-        <div id="settings-heading">
-          <p class="settings-kicker">Phase 5</p>
-          <h2>Settings</h2>
-          <p class="settings-lead">Tune the editor, switch themes instantly, and keep release commands close at hand.</p>
+        <div id="settings-brand">
+          <img id="settings-logo" src="../logo.svg" alt="Korin IDE logo" />
+          <div id="settings-heading">
+            <p class="settings-kicker">Korin IDE</p>
+            <h2>Workspace Settings</h2>
+            <p class="settings-lead">Clean up the editor, switch themes instantly, and keep the core workspace controls close.</p>
+          </div>
         </div>
         <div id="settings-header-actions">
           <button class="utility-btn" id="settings-reset-btn" type="button">Reset</button>
@@ -263,94 +267,130 @@
       </div>
 
       <div id="settings-body">
-        <section class="settings-section">
-          <h3>Appearance</h3>
-          <div class="settings-grid">
-            <label class="settings-field">
-              <span>Theme</span>
+        <section class="settings-section settings-section-feature">
+          <div class="settings-section-head settings-section-head-inline">
+            <div>
+              <h3>Theme</h3>
+              <p class="settings-copy">Switch the shell and Monaco palette together.</p>
+            </div>
+            <label class="settings-field settings-field-compact">
+              <span>Preset</span>
               <select id="setting-theme-select">
                 <option value="violet">Neon Violet</option>
                 <option value="slate">Steel Slate</option>
                 <option value="ember">Ember Night</option>
               </select>
             </label>
-            <div class="settings-field settings-field-wide">
-              <span>Theme Preview</span>
-              <div class="theme-option-row">
-                <button class="theme-option" id="theme-option-violet" data-theme-option="violet" type="button">
-                  <span class="theme-option-swatches">
-                    <i class="theme-chip theme-chip-violet-1"></i>
-                    <i class="theme-chip theme-chip-violet-2"></i>
-                    <i class="theme-chip theme-chip-violet-3"></i>
-                  </span>
-                  <strong>Neon Violet</strong>
-                  <small>Original Korin look</small>
-                </button>
-                <button class="theme-option" id="theme-option-slate" data-theme-option="slate" type="button">
-                  <span class="theme-option-swatches">
-                    <i class="theme-chip theme-chip-slate-1"></i>
-                    <i class="theme-chip theme-chip-slate-2"></i>
-                    <i class="theme-chip theme-chip-slate-3"></i>
-                  </span>
-                  <strong>Steel Slate</strong>
-                  <small>Cooler and calmer</small>
-                </button>
-                <button class="theme-option" id="theme-option-ember" data-theme-option="ember" type="button">
-                  <span class="theme-option-swatches">
-                    <i class="theme-chip theme-chip-ember-1"></i>
-                    <i class="theme-chip theme-chip-ember-2"></i>
-                    <i class="theme-chip theme-chip-ember-3"></i>
-                  </span>
-                  <strong>Ember Night</strong>
-                  <small>Warmer contrast</small>
-                </button>
+          </div>
+          <div class="theme-option-row">
+            <button class="theme-option" id="theme-option-violet" data-theme-option="violet" type="button">
+              <span class="theme-option-swatches">
+                <i class="theme-chip theme-chip-violet-1"></i>
+                <i class="theme-chip theme-chip-violet-2"></i>
+                <i class="theme-chip theme-chip-violet-3"></i>
+              </span>
+              <strong>Neon Violet</strong>
+              <small>Original Korin look</small>
+            </button>
+            <button class="theme-option" id="theme-option-slate" data-theme-option="slate" type="button">
+              <span class="theme-option-swatches">
+                <i class="theme-chip theme-chip-slate-1"></i>
+                <i class="theme-chip theme-chip-slate-2"></i>
+                <i class="theme-chip theme-chip-slate-3"></i>
+              </span>
+              <strong>Steel Slate</strong>
+              <small>Cooler and calmer</small>
+            </button>
+            <button class="theme-option" id="theme-option-ember" data-theme-option="ember" type="button">
+              <span class="theme-option-swatches">
+                <i class="theme-chip theme-chip-ember-1"></i>
+                <i class="theme-chip theme-chip-ember-2"></i>
+                <i class="theme-chip theme-chip-ember-3"></i>
+              </span>
+              <strong>Ember Night</strong>
+              <small>Warmer contrast</small>
+            </button>
+          </div>
+        </section>
+
+        <div class="settings-section-shell">
+          <section class="settings-section">
+            <div class="settings-section-head">
+              <div>
+                <h3>Editor</h3>
+                <p class="settings-copy">Keep the coding surface readable and focused.</p>
               </div>
             </div>
-            <label class="settings-field">
-              <span>Editor Font Size</span>
-              <input id="setting-font-size-input" type="range" min="12" max="20" step="1" />
-              <strong class="settings-value" id="setting-font-size-value">14 px</strong>
-            </label>
-            <label class="settings-field settings-check" for="setting-word-wrap-toggle">
-              <input id="setting-word-wrap-toggle" type="checkbox" />
-              <span>Wrap long lines in the editor</span>
-            </label>
-            <label class="settings-field settings-check" for="setting-minimap-toggle">
-              <input id="setting-minimap-toggle" type="checkbox" />
-              <span>Show editor minimap</span>
-            </label>
-          </div>
-        </section>
+            <div class="settings-control-stack">
+              <label class="settings-slider-card">
+                <div class="settings-slider-top">
+                  <div class="settings-slider-copy">
+                    <strong>Font Size</strong>
+                    <small>Adjust Monaco text size</small>
+                  </div>
+                  <strong class="settings-value" id="setting-font-size-value">14 px</strong>
+                </div>
+                <input id="setting-font-size-input" type="range" min="12" max="20" step="1" />
+              </label>
+              <div class="settings-toggle-list">
+                <label class="settings-check settings-toggle-card" for="setting-word-wrap-toggle">
+                  <input id="setting-word-wrap-toggle" type="checkbox" />
+                  <div class="settings-toggle-copy">
+                    <strong>Wrap Long Lines</strong>
+                    <small>Keep wide files easier to scan</small>
+                  </div>
+                </label>
+                <label class="settings-check settings-toggle-card" for="setting-minimap-toggle">
+                  <input id="setting-minimap-toggle" type="checkbox" />
+                  <div class="settings-toggle-copy">
+                    <strong>Show Minimap</strong>
+                    <small>Display the editor overview rail</small>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </section>
 
-        <section class="settings-section">
-          <h3>Workspace</h3>
-          <div class="settings-grid">
-            <label class="settings-field settings-check" for="setting-preview-auto-refresh-toggle">
-              <input id="setting-preview-auto-refresh-toggle" type="checkbox" />
-              <span>Refresh live preview while typing</span>
-            </label>
-            <label class="settings-field">
-              <span>Terminal Height</span>
-              <input id="setting-terminal-height-input" type="range" min="160" max="360" step="20" />
-              <strong class="settings-value" id="setting-terminal-height-value">220 px</strong>
-            </label>
-          </div>
-        </section>
+          <section class="settings-section">
+            <div class="settings-section-head">
+              <div>
+                <h3>Workspace</h3>
+                <p class="settings-copy">Tune the live tools around the editor.</p>
+              </div>
+            </div>
+            <div class="settings-control-stack">
+              <label class="settings-slider-card">
+                <div class="settings-slider-top">
+                  <div class="settings-slider-copy">
+                    <strong>Terminal Height</strong>
+                    <small>Set the docked terminal space</small>
+                  </div>
+                  <strong class="settings-value" id="setting-terminal-height-value">220 px</strong>
+                </div>
+                <input id="setting-terminal-height-input" type="range" min="160" max="360" step="20" />
+              </label>
+              <label class="settings-check settings-toggle-card" for="setting-preview-auto-refresh-toggle">
+                <input id="setting-preview-auto-refresh-toggle" type="checkbox" />
+                <div class="settings-toggle-copy">
+                  <strong>Preview While Typing</strong>
+                  <small>Refresh live preview automatically</small>
+                </div>
+              </label>
+            </div>
+          </section>
+        </div>
 
-        <section class="settings-section">
-          <h3>Packaged Releases</h3>
-          <p class="settings-copy">Release builds are configured through Electron Builder and output to the <code>release</code> folder.</p>
+        <div id="settings-footer">
+          <div class="settings-footer-meta">
+            <span>Shortcut: <code>Ctrl/Cmd + ,</code></span>
+            <span>Build output: <code>release/</code></span>
+          </div>
           <div class="release-command-list">
             <code>npm run pack</code>
             <code>npm run dist</code>
             <code>npm run dist:win</code>
             <code>npm run dist:portable</code>
           </div>
-        </section>
-
-        <div id="settings-footer">
-          <span>Shortcut: <code>Ctrl/Cmd + ,</code></span>
-          <span>Output: <code>release/</code></span>
         </div>
       </div>
     </div>

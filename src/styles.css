@@ -1138,6 +1138,21 @@ body.settings-open #open-settings-btn {
   border-bottom: 1px solid var(--border);
 }
 
+#settings-brand {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+#settings-logo {
+  width: 52px;
+  height: 52px;
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 18px rgba(var(--accent-rgb), 0.28));
+}
+
 #settings-heading {
   min-width: 0;
 }
@@ -1166,6 +1181,7 @@ body.settings-open #open-settings-btn {
 .settings-lead {
   margin-top: 8px;
   color: var(--text-2);
+  max-width: 520px;
   line-height: 1.6;
 }
 
@@ -1173,14 +1189,37 @@ body.settings-open #open-settings-btn {
   padding: 18px 22px 22px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 .settings-section {
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--bg-2);
   padding: 16px;
+}
+
+.settings-section-feature {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 50%),
+    var(--bg-2);
+}
+
+.settings-section-shell {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.settings-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.settings-section-head-inline {
+  align-items: flex-end;
 }
 
 .settings-section h3 {
@@ -1192,6 +1231,13 @@ body.settings-open #open-settings-btn {
   margin-top: 10px;
   color: var(--text-2);
   line-height: 1.6;
+}
+
+.settings-control-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
 }
 
 .settings-grid {
@@ -1213,6 +1259,11 @@ body.settings-open #open-settings-btn {
   grid-column: 1 / -1;
 }
 
+.settings-field-compact {
+  width: min(220px, 100%);
+  flex-shrink: 0;
+}
+
 .settings-field span {
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1228,14 +1279,59 @@ body.settings-open #open-settings-btn {
   accent-color: var(--accent);
 }
 
+.settings-slider-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-3);
+  color: var(--text-2);
+}
+
+.settings-slider-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settings-slider-copy,
+.settings-toggle-copy {
+  min-width: 0;
+}
+
+.settings-slider-copy strong,
+.settings-toggle-copy strong {
+  display: block;
+  color: var(--text-1);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.settings-slider-copy small,
+.settings-toggle-copy small {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-3);
+  line-height: 1.5;
+}
+
+.settings-toggle-list {
+  display: grid;
+  gap: 12px;
+}
+
 .settings-check {
+  display: flex;
   flex-direction: row;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   min-height: 44px;
-  padding: 0 12px;
+  padding: 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--bg-3);
 }
 
@@ -1247,6 +1343,12 @@ body.settings-open #open-settings-btn {
 
 .settings-check input {
   accent-color: var(--accent);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.settings-toggle-card {
+  min-height: 72px;
 }
 
 .settings-value {
@@ -1258,6 +1360,7 @@ body.settings-open #open-settings-btn {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
+  margin-top: 16px;
 }
 
 .theme-option {
@@ -1323,6 +1426,11 @@ body.settings-open #open-settings-btn {
   margin-top: 14px;
 }
 
+.settings-footer-meta + .release-command-list,
+#settings-footer .release-command-list {
+  margin-top: 0;
+}
+
 .release-command-list code {
   display: inline-flex;
   align-items: center;
@@ -1336,11 +1444,17 @@ body.settings-open #open-settings-btn {
 
 #settings-footer {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
   color: var(--text-3);
   font-size: 12px;
+}
+
+.settings-footer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
 }
 
 #settings-footer code {
@@ -1581,8 +1695,31 @@ body.settings-open #open-settings-btn {
     padding: 16px;
   }
 
-  .settings-grid {
+  #settings-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #settings-brand {
+    align-items: flex-start;
+  }
+
+  #settings-header-actions {
+    justify-content: flex-end;
+  }
+
+  .settings-grid,
+  .settings-section-shell {
     grid-template-columns: 1fr;
+  }
+
+  .settings-section-head-inline {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .settings-field-compact {
+    width: 100%;
   }
 
   .theme-option-row {

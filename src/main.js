@@ -6,6 +6,11 @@ const { spawn } = require('child_process')
 const terminalProcesses = new Map()
 let terminalIdCounter = 0
 const MIN_SPLASH_MS = 3000
+const APP_ID = 'com.korin.ide'
+
+function getWindowIconPath() {
+  return path.join(__dirname, '..', 'build', 'icon.png')
+}
 
 function createMainWindow() {
   const win = new BrowserWindow({
@@ -16,6 +21,8 @@ function createMainWindow() {
     show: false,
     autoHideMenuBar: true,
     backgroundColor: '#0f0f0f',
+    icon: getWindowIconPath(),
+    title: 'Korin IDE',
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#0f0f0f', symbolColor: '#888888', height: 36 },
     webPreferences: {
@@ -44,6 +51,7 @@ function createSplashWindow() {
     autoHideMenuBar: true,
     skipTaskbar: true,
     alwaysOnTop: true,
+    icon: getWindowIconPath(),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -60,14 +68,38 @@ function launchMainWindowWithSplash() {
   const splash = createSplashWindow()
   const win = createMainWindow()
   const startedAt = Date.now()
+  let revealTimer = null
+  let fallbackTimer = null
+  let didScheduleReveal = false
 
-  win.once('ready-to-show', () => {
+  const revealMainWindow = () => {
+    if (revealTimer) {
+      clearTimeout(revealTimer)
+      revealTimer = null
+    }
+
+    if (fallbackTimer) {
+      clearTimeout(fallbackTimer)
+      fallbackTimer = null
+    }
+
+    if (!splash.isDestroyed()) splash.close()
+    if (!win.isDestroyed()) win.show()
+  }
+
+  const scheduleReveal = () => {
+    if (didScheduleReveal) return
+    didScheduleReveal = true
+
     const remaining = Math.max(0, MIN_SPLASH_MS - (Date.now() - startedAt))
-    setTimeout(() => {
-      if (!splash.isDestroyed()) splash.close()
-      if (!win.isDestroyed()) win.show()
-    }, remaining)
-  })
+    revealTimer = setTimeout(revealMainWindow, remaining)
+  }
+
+  win.once('ready-to-show', scheduleReveal)
+  win.webContents.once('did-finish-load', scheduleReveal)
+  win.webContents.once('did-fail-load', scheduleReveal)
+
+  fallbackTimer = setTimeout(scheduleReveal, MIN_SPLASH_MS + 1500)
 
   return win
 }
@@ -508,6 +540,9 @@ function extractAiError(payload, status, statusText) {
   if (typeof payload?.rawText === 'string' && payload.rawText.trim()) return payload.rawText.trim()
   return `AI request failed (${status} ${statusText})`
 }
+
+app.setName('Korin IDE')
+if (process.platform === 'win32') app.setAppUserModelId(APP_ID)
 
 app.whenReady().then(launchMainWindowWithSplash)
 app.on('before-quit', terminateAllTerminalProcesses)
