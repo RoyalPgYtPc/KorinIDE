@@ -109,12 +109,20 @@ ipcMain.handle('open-folder', async () => {
   const result = await dialog.showOpenDialog({ properties: ['openDirectory'] })
   if (result.canceled || result.filePaths.length === 0) return null
   const folderPath = result.filePaths[0]
-  return { path: folderPath, tree: buildFileTree(folderPath) }
+  try {
+    return { success: true, path: folderPath, tree: buildFileTree(folderPath) }
+  } catch (err) {
+    return { success: false, error: err.message }
+  }
 })
 
 // ── Refresh folder tree ───────────────────────────────────────
 ipcMain.handle('refresh-folder', async (_, folderPath) => {
-  return { path: folderPath, tree: buildFileTree(folderPath) }
+  try {
+    return { success: true, path: folderPath, tree: buildFileTree(folderPath) }
+  } catch (err) {
+    return { success: false, error: err.message }
+  }
 })
 
 // ── Read file ─────────────────────────────────────────────────
@@ -254,6 +262,14 @@ ipcMain.handle('detect-python-runtime', async () => {
 
 ipcMain.handle('get-git-context', async (_, rootPath) => {
   return getGitContext(rootPath)
+})
+
+ipcMain.handle('connect-github', async (_, { token }) => {
+  return validateGitHubToken(token)
+})
+
+ipcMain.handle('use-github-cli-login', async () => {
+  return useGitHubCliLogin()
 })
 
 ipcMain.handle('ask-ai', async (_, payload) => {
@@ -396,6 +412,75 @@ function captureCommandOutput(command, args) {
   })
 }
 
+async function validateGitHubToken(token) {
+  try {
+    if (typeof fetch !== 'function') {
+      return { success: false, error: 'This Electron build does not expose fetch in the main process.' }
+    }
+
+    const apiToken = String(token || '').trim()
+    if (!apiToken) return { success: false, error: 'Enter a GitHub token first.' }
+
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 20000)
+    const response = await fetch('https://api.github.com/user', {
+      method: 'GET',
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${apiToken}`,
+        'User-Agent': 'KorinIDE/0.2.0',
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+      signal: controller.signal,
+    }).finally(() => clearTimeout(timeout))
+
+    const rawText = await response.text()
+    let data = {}
+
+    try {
+      data = rawText ? JSON.parse(rawText) : {}
+    } catch (_) {
+      data = { rawText }
+    }
+
+    if (!response.ok) {
+      return { success: false, error: extractAiError(data, response.status, response.statusText) }
+    }
+
+    return {
+      success: true,
+      login: typeof data.login === 'string' ? data.login : '',
+      name: typeof data.name === 'string' ? data.name : '',
+    }
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      return { success: false, error: 'GitHub validation timed out after 20 seconds.' }
+    }
+
+    return { success: false, error: error?.message || 'GitHub validation failed.' }
+  }
+}
+
+async function useGitHubCliLogin() {
+  const tokenResult = await captureCommandOutput('gh', ['auth', 'token'])
+  const token = tokenResult.stdout.trim() || ''
+
+  if (tokenResult.code !== 0 || !token) {
+    return {
+      success: false,
+      error: 'GitHub CLI is not ready. Install gh and run `gh auth login` first, then try again.',
+    }
+  }
+
+  const validation = await validateGitHubToken(token)
+  if (!validation.success) return validation
+
+  return {
+    ...validation,
+    token,
+  }
+}
+
 async function requestAiResponse(payload = {}) {
   try {
     if (typeof fetch !== 'function') {
@@ -418,7 +503,7 @@ async function requestAiResponse(payload = {}) {
     const timeout = setTimeout(() => controller.abort(), 60000)
     const requestConfig = buildAiRequest(provider, endpoint, apiKey, model, instructions, prompt)
 
-    const response = await fetch(endpoint, {
+    const response = await fetch(requestConfig.endpoint, {
       method: 'POST',
       headers: requestConfig.headers,
       body: JSON.stringify(requestConfig.body),
@@ -452,10 +537,35 @@ async function requestAiResponse(payload = {}) {
 }
 
 function normalizeAiProvider(provider) {
-  return ['openai', 'copilot', 'github-models', 'custom'].includes(provider) ? provider : 'openai'
+  return ['openai', 'gemini', 'copilot', 'github-models', 'custom'].includes(provider) ? provider : 'openai'
 }
 
 function buildAiRequest(provider, endpoint, apiKey, model, instructions, prompt) {
+  if (provider === 'gemini') {
+    return {
+      endpoint: buildGeminiEndpoint(endpoint, model),
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: {
+        systemInstruction: {
+          parts: [{ text: instructions }],
+        },
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: prompt }],
+          },
+        ],
+        generationConfig: {
+          temperature: 0.2,
+        },
+      },
+    }
+  }
+
   const headers = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -474,6 +584,7 @@ function buildAiRequest(provider, endpoint, apiKey, model, instructions, prompt)
 
   if (useResponsesApi) {
     return {
+      endpoint,
       headers,
       body: {
         model,
@@ -484,6 +595,7 @@ function buildAiRequest(provider, endpoint, apiKey, model, instructions, prompt)
   }
 
   return {
+    endpoint,
     headers,
     body: {
       model,
@@ -494,6 +606,21 @@ function buildAiRequest(provider, endpoint, apiKey, model, instructions, prompt)
       temperature: 0.2,
     },
   }
+}
+
+function buildGeminiEndpoint(endpoint, model) {
+  const trimmed = String(endpoint || '').trim()
+  const encodedModel = encodeURIComponent(model)
+
+  if (!trimmed) return `https://generativelanguage.googleapis.com/v1beta/models/${encodedModel}:generateContent`
+  if (trimmed.includes('{model}')) return trimmed.replaceAll('{model}', encodedModel)
+  if (/\/models\/[^/:]+:generateContent\/?$/i.test(trimmed)) return trimmed
+  if (/\/models\/[^/:]+\/?$/i.test(trimmed)) return `${trimmed.replace(/\/+$/, '')}:generateContent`
+  if (/generativelanguage\.googleapis\.com/i.test(trimmed)) {
+    return `${trimmed.replace(/\/+$/, '')}/models/${encodedModel}:generateContent`
+  }
+
+  return trimmed
 }
 
 function extractAiText(payload) {
@@ -511,6 +638,17 @@ function extractAiText(payload) {
           if (typeof entry?.output_text === 'string') return entry.output_text
           return ''
         })
+        .filter(Boolean)
+    }).join('\n\n').trim()
+
+    if (collected) return collected
+  }
+
+  if (Array.isArray(payload.candidates)) {
+    const collected = payload.candidates.flatMap((candidate) => {
+      if (!Array.isArray(candidate?.content?.parts)) return []
+      return candidate.content.parts
+        .map((part) => (typeof part?.text === 'string' ? part.text : ''))
         .filter(Boolean)
     }).join('\n\n').trim()
 
@@ -536,6 +674,8 @@ function extractAiText(payload) {
 
 function extractAiError(payload, status, statusText) {
   if (payload?.error?.message) return payload.error.message
+  if (payload?.promptFeedback?.blockReasonMessage) return payload.promptFeedback.blockReasonMessage
+  if (payload?.promptFeedback?.blockReason) return `Request blocked: ${payload.promptFeedback.blockReason}`
   if (typeof payload?.message === 'string' && payload.message.trim()) return payload.message.trim()
   if (typeof payload?.rawText === 'string' && payload.rawText.trim()) return payload.rawText.trim()
   return `AI request failed (${status} ${statusText})`

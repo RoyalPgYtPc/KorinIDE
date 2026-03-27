@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld('korin', {
   stopTerminalCommand: (terminalId)      => ipcRenderer.invoke('stop-terminal-command', terminalId),
   detectPythonRuntime: ()                => ipcRenderer.invoke('detect-python-runtime'),
   getGitContext: (rootPath)              => ipcRenderer.invoke('get-git-context', rootPath),
+  connectGitHub: (token)                 => ipcRenderer.invoke('connect-github', { token }),
+  useGitHubCliLogin: ()                  => ipcRenderer.invoke('use-github-cli-login'),
   askAi: (payload)                       => ipcRenderer.invoke('ask-ai', payload),
   onTerminalData: (callback) => {
     const listener = (_, payload) => callback(payload)

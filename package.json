@@ -10,7 +10,10 @@
     "pack": "electron-builder --dir --publish never",
     "dist": "electron-builder --publish never",
     "dist:win": "electron-builder --win nsis --publish never",
-    "dist:portable": "electron-builder --win portable --publish never"
+    "dist:portable": "electron-builder --win portable --publish never",
+    "dist:linux": "electron-builder --linux AppImage --publish never",
+    "dist:linux:deb": "electron-builder --linux deb --publish never",
+    "dist:mac": "electron-builder --mac dmg zip --publish never"
   },
   "dependencies": {
     "monaco-editor": "^0.47.0"
@@ -40,6 +43,20 @@
       "target": [
         "nsis",
         "portable"
+      ]
+    },
+    "linux": {
+      "icon": "icon.png",
+      "category": "Development",
+      "target": [
+        "AppImage"
+      ]
+    },
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": [
+        "dmg",
+        "zip"
       ]
     },
     "nsis": {

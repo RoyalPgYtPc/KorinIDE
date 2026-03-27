@@ -95,6 +95,10 @@
               <p class="empty-copy">
                 Filter the explorer, create files in the selected folder, and use quick shortcuts to stay in flow.
               </p>
+              <div class="empty-actions">
+                <button class="utility-btn utility-btn-primary" id="open-welcome-folder-btn" type="button">Open Folder</button>
+                <button class="utility-btn" id="open-quick-open-btn" type="button">Quick Open</button>
+              </div>
               <div class="shortcut-row">
                 <span class="shortcut-pill">Ctrl/Cmd + S</span>
                 <span class="shortcut-pill">Save file</span>
@@ -110,6 +114,21 @@
               <div class="shortcut-row">
                 <span class="shortcut-pill">Ctrl/Cmd + `</span>
                 <span class="shortcut-pill">Toggle terminal</span>
+              </div>
+              <div class="shortcut-row">
+                <span class="shortcut-pill">Ctrl/Cmd + P</span>
+                <span class="shortcut-pill">Quick open files</span>
+              </div>
+              <div class="shortcut-row">
+                <span class="shortcut-pill">Ctrl/Cmd + Shift + T</span>
+                <span class="shortcut-pill">Reopen closed tab</span>
+              </div>
+              <div id="recent-workspaces-shell" hidden>
+                <div class="recent-workspaces-head">
+                  <p class="recent-workspaces-title">Recent Workspaces</p>
+                  <span class="recent-workspaces-meta">Jump back in fast</span>
+                </div>
+                <div id="recent-workspaces"></div>
               </div>
             </div>
           </div>
@@ -150,7 +169,7 @@
             <div class="utility-toolbar">
               <div class="utility-copy">
                 <span class="utility-label">AI Assistant</span>
-                <span class="utility-meta" id="ai-context">Use Codex/OpenAI, GitHub Copilot, GitHub Models, or a custom endpoint</span>
+                <span class="utility-meta" id="ai-context">Use OpenAI, Gemini, GitHub Models, Copilot-compatible endpoints, or a custom backend</span>
               </div>
             </div>
 
@@ -159,8 +178,9 @@
                 <span>Provider</span>
                 <select id="ai-provider-select">
                   <option value="openai">OpenAI / Codex</option>
-                  <option value="copilot">GitHub Copilot</option>
+                  <option value="gemini">Google Gemini</option>
                   <option value="github-models">GitHub Models</option>
+                  <option value="copilot">GitHub Copilot</option>
                   <option value="custom">Custom</option>
                 </select>
               </label>
@@ -176,7 +196,24 @@
                 <span id="ai-key-label">API Key</span>
                 <input id="ai-key-input" type="password" spellcheck="false" placeholder="sk-..." />
               </label>
-              <p class="ai-note ai-field-wide" id="ai-provider-note">Preset support for Codex/OpenAI, GitHub Copilot, GitHub Models, and custom OpenAI-style endpoints.</p>
+              <p class="ai-note ai-field-wide" id="ai-provider-note">Preset support for OpenAI, Gemini, GitHub-backed AI providers, and custom OpenAI-style endpoints.</p>
+            </div>
+
+            <div class="ai-connection-card">
+              <div class="utility-copy">
+                <span class="utility-label">GitHub Connection</span>
+                <span class="utility-meta">Use a GitHub token, or reuse an existing GitHub CLI login, for GitHub-backed AI features. Local Git branch, status, and diff still work without signing in.</span>
+              </div>
+              <label class="ai-field ai-field-wide">
+                <span>GitHub Token</span>
+                <div class="ai-inline-row">
+                  <input id="github-token-input" type="password" spellcheck="false" placeholder="github_pat_..." />
+                  <button class="utility-btn utility-btn-primary" id="github-connect-btn" type="button">Connect</button>
+                  <button class="utility-btn" id="github-cli-connect-btn" type="button">Use gh Login</button>
+                  <button class="utility-btn" id="github-disconnect-btn" type="button">Clear</button>
+                </div>
+              </label>
+              <div id="github-auth-status">Not connected. Add a GitHub token for GitHub Models, or try an existing GitHub CLI login.</div>
             </div>
 
             <div class="ai-github-row">
@@ -206,7 +243,7 @@
 
             <div id="ai-actions">
               <button class="utility-btn utility-btn-primary" id="ai-send-btn" type="button">Ask AI</button>
-              <button class="utility-btn" id="ai-insert-btn" type="button">Insert Result</button>
+              <button class="utility-btn" id="ai-insert-btn" type="button">Apply to Editor</button>
               <button class="utility-btn" id="ai-clear-btn" type="button">Clear</button>
             </div>
 
@@ -279,6 +316,11 @@
                 <option value="violet">Neon Violet</option>
                 <option value="slate">Steel Slate</option>
                 <option value="ember">Ember Night</option>
+                <option value="high-contrast">High Contrast</option>
+                <option value="arctic">Arctic White</option>
+                <option value="paper">Paper Warm</option>
+                <option value="solarized-dark">Solarized Dark</option>
+                <option value="solarized-light">Solarized Light</option>
               </select>
             </label>
           </div>
@@ -310,6 +352,51 @@
               <strong>Ember Night</strong>
               <small>Warmer contrast</small>
             </button>
+            <button class="theme-option" id="theme-option-high-contrast" data-theme-option="high-contrast" type="button">
+              <span class="theme-option-swatches">
+                <i class="theme-chip theme-chip-high-contrast-1"></i>
+                <i class="theme-chip theme-chip-high-contrast-2"></i>
+                <i class="theme-chip theme-chip-high-contrast-3"></i>
+              </span>
+              <strong>High Contrast</strong>
+              <small>Accessibility first</small>
+            </button>
+            <button class="theme-option" id="theme-option-arctic" data-theme-option="arctic" type="button">
+              <span class="theme-option-swatches">
+                <i class="theme-chip theme-chip-arctic-1"></i>
+                <i class="theme-chip theme-chip-arctic-2"></i>
+                <i class="theme-chip theme-chip-arctic-3"></i>
+              </span>
+              <strong>Arctic White</strong>
+              <small>Cool light theme</small>
+            </button>
+            <button class="theme-option" id="theme-option-paper" data-theme-option="paper" type="button">
+              <span class="theme-option-swatches">
+                <i class="theme-chip theme-chip-paper-1"></i>
+                <i class="theme-chip theme-chip-paper-2"></i>
+                <i class="theme-chip theme-chip-paper-3"></i>
+              </span>
+              <strong>Paper Warm</strong>
+              <small>Easy on the eyes</small>
+            </button>
+            <button class="theme-option" id="theme-option-solarized-dark" data-theme-option="solarized-dark" type="button">
+              <span class="theme-option-swatches">
+                <i class="theme-chip theme-chip-solarized-dark-1"></i>
+                <i class="theme-chip theme-chip-solarized-dark-2"></i>
+                <i class="theme-chip theme-chip-solarized-dark-3"></i>
+              </span>
+              <strong>Solarized Dark</strong>
+              <small>Classic dark solar</small>
+            </button>
+            <button class="theme-option" id="theme-option-solarized-light" data-theme-option="solarized-light" type="button">
+              <span class="theme-option-swatches">
+                <i class="theme-chip theme-chip-solarized-light-1"></i>
+                <i class="theme-chip theme-chip-solarized-light-2"></i>
+                <i class="theme-chip theme-chip-solarized-light-3"></i>
+              </span>
+              <strong>Solarized Light</strong>
+              <small>Classic light solar</small>
+            </button>
           </div>
         </section>
 
@@ -331,6 +418,26 @@
                   <strong class="settings-value" id="setting-font-size-value">14 px</strong>
                 </div>
                 <input id="setting-font-size-input" type="range" min="12" max="20" step="1" />
+              </label>
+              <label class="settings-slider-card">
+                <div class="settings-slider-top">
+                  <div class="settings-slider-copy">
+                    <strong>Line Height</strong>
+                    <small>Vertical space between lines</small>
+                  </div>
+                  <strong class="settings-value" id="setting-line-height-value">22 px</strong>
+                </div>
+                <input id="setting-line-height-input" type="range" min="18" max="32" step="1" />
+              </label>
+              <label class="settings-check settings-toggle-card">
+                <div class="settings-toggle-copy">
+                  <strong>Tab Size</strong>
+                  <small>Spaces per indentation level</small>
+                </div>
+                <select id="setting-tab-size-select" style="width: auto; padding: 4px 8px;">
+                  <option value="2">2</option>
+                  <option value="4">4</option>
+                </select>
               </label>
               <div class="settings-toggle-list">
                 <label class="settings-check settings-toggle-card" for="setting-word-wrap-toggle">
@@ -369,11 +476,28 @@
                 </div>
                 <input id="setting-terminal-height-input" type="range" min="160" max="360" step="20" />
               </label>
+              <label class="settings-slider-card">
+                <div class="settings-slider-top">
+                  <div class="settings-slider-copy">
+                    <strong>Terminal Font Size</strong>
+                    <small>Adjust shell text size</small>
+                  </div>
+                  <strong class="settings-value" id="setting-terminal-font-size-value">12 px</strong>
+                </div>
+                <input id="setting-terminal-font-size-input" type="range" min="10" max="18" step="1" />
+              </label>
               <label class="settings-check settings-toggle-card" for="setting-preview-auto-refresh-toggle">
                 <input id="setting-preview-auto-refresh-toggle" type="checkbox" />
                 <div class="settings-toggle-copy">
                   <strong>Preview While Typing</strong>
                   <small>Refresh live preview automatically</small>
+                </div>
+              </label>
+              <label class="settings-check settings-toggle-card" for="setting-restore-workspace-toggle">
+                <input id="setting-restore-workspace-toggle" type="checkbox" />
+                <div class="settings-toggle-copy">
+                  <strong>Restore Last Workspace</strong>
+                  <small>Reopen the last folder on launch</small>
                 </div>
               </label>
             </div>
@@ -393,6 +517,21 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div id="quick-open-overlay" class="hidden">
+    <div id="quick-open-popup">
+      <div id="quick-open-header">
+        <div>
+          <p class="settings-kicker">Korin IDE</p>
+          <h2>Quick Open</h2>
+        </div>
+        <span id="quick-open-shortcut">Ctrl/Cmd + P</span>
+      </div>
+      <input id="quick-open-input" type="text" spellcheck="false" placeholder="Search files in the current workspace" />
+      <div id="quick-open-list"></div>
+      <p id="quick-open-empty" class="hint">No files match the current search.</p>
     </div>
   </div>
 

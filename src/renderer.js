@@ -18,7 +18,11 @@ monacoScript.onload = () => {
 document.head.appendChild(monacoScript)
 
 const AI_SETTINGS_STORAGE_KEY = 'korin-ai-settings'
+const GITHUB_AUTH_STORAGE_KEY = 'korin-github-auth'
 const APP_SETTINGS_STORAGE_KEY = 'korin-app-settings'
+const WORKSPACE_STATE_STORAGE_KEY = 'korin-workspace-state'
+const MAX_RECENT_WORKSPACES = 8
+const MAX_CLOSED_TABS = 12
 const APP_THEME_PRESETS = {
   violet: {
     label: 'Neon Violet',
@@ -32,6 +36,34 @@ const APP_THEME_PRESETS = {
     label: 'Ember Night',
     monacoTheme: 'korin-ember',
   },
+  forest: {
+    label: 'Forest Moss',
+    monacoTheme: 'korin-forest',
+  },
+  sea: {
+    label: 'Deep Sea',
+    monacoTheme: 'korin-sea',
+  },
+  'high-contrast': {
+    label: 'High Contrast',
+    monacoTheme: 'korin-hc',
+  },
+  arctic: {
+    label: 'Arctic White',
+    monacoTheme: 'korin-arctic',
+  },
+  paper: {
+    label: 'Paper Warm',
+    monacoTheme: 'korin-paper',
+  },
+  'solarized-dark': {
+    label: 'Solarized Dark',
+    monacoTheme: 'korin-solarized-dark',
+  },
+  'solarized-light': {
+    label: 'Solarized Light',
+    monacoTheme: 'korin-solarized-light',
+  },
 }
 const AI_PROVIDER_PRESETS = {
   openai: {
@@ -42,13 +74,21 @@ const AI_PROVIDER_PRESETS = {
     keyPlaceholder: 'sk-...',
     note: 'Use OpenAI or Codex-compatible model names on the Responses API.',
   },
+  gemini: {
+    label: 'Google Gemini',
+    endpoint: 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
+    model: 'gemini-2.5-flash',
+    keyLabel: 'Gemini API Key',
+    keyPlaceholder: 'AIza...',
+    note: 'Uses the Gemini generateContent API with your Google AI Studio key.',
+  },
   copilot: {
     label: 'GitHub Copilot',
     endpoint: 'https://api.githubcopilot.com/chat/completions',
     model: 'gpt-4o-mini',
     keyLabel: 'Copilot Token',
-    keyPlaceholder: 'GitHub Copilot token',
-    note: 'Targets a Copilot-style chat completions endpoint. Depending on your account, auth requirements may vary.',
+    keyPlaceholder: 'GitHub token or Copilot-compatible token',
+    note: 'Targets a Copilot-compatible chat endpoint. GitHub Models is usually the steadier GitHub-backed option.',
   },
   'github-models': {
     label: 'GitHub Models',
@@ -70,6 +110,7 @@ const AI_PROVIDER_PRESETS = {
 
 const state = {
   openTabs: [],
+  closedTabs: [],
   activeTabId: null,
   editor: null,
   rootPath: null,
@@ -98,6 +139,7 @@ const state = {
   },
   ai: {
     settings: loadAiSettings(),
+    github: loadGitHubAuth(),
     response: '',
     busy: false,
     git: {
@@ -112,10 +154,17 @@ const state = {
     },
   },
   settings: loadAppSettings(),
+  workspace: loadWorkspaceState(),
   python: {
     checked: false,
     checking: false,
     runtime: null,
+  },
+  quickOpen: {
+    visible: false,
+    query: '',
+    highlightedIndex: 0,
+    items: [],
   },
 }
 
@@ -140,6 +189,10 @@ const previewFrameEl = document.getElementById('preview-frame')
 const previewRefreshBtn = document.getElementById('preview-refresh-btn')
 const assistantViewEl = document.getElementById('assistant-view')
 const previewViewEl = document.getElementById('preview-view')
+const openWelcomeFolderBtn = document.getElementById('open-welcome-folder-btn')
+const openQuickOpenBtn = document.getElementById('open-quick-open-btn')
+const recentWorkspacesShell = document.getElementById('recent-workspaces-shell')
+const recentWorkspacesEl = document.getElementById('recent-workspaces')
 const aiContextEl = document.getElementById('ai-context')
 const aiProviderSelect = document.getElementById('ai-provider-select')
 const aiEndpointInput = document.getElementById('ai-endpoint-input')
@@ -147,6 +200,11 @@ const aiModelInput = document.getElementById('ai-model-input')
 const aiKeyLabel = document.getElementById('ai-key-label')
 const aiKeyInput = document.getElementById('ai-key-input')
 const aiProviderNote = document.getElementById('ai-provider-note')
+const githubTokenInput = document.getElementById('github-token-input')
+const githubConnectBtn = document.getElementById('github-connect-btn')
+const githubCliConnectBtn = document.getElementById('github-cli-connect-btn')
+const githubDisconnectBtn = document.getElementById('github-disconnect-btn')
+const githubAuthStatusEl = document.getElementById('github-auth-status')
 const aiIncludeGitToggle = document.getElementById('ai-include-git-toggle')
 const aiRefreshGitBtn = document.getElementById('ai-refresh-git-btn')
 const aiGitSummaryEl = document.getElementById('ai-git-summary')
@@ -193,9 +251,19 @@ const settingFontSizeValue = document.getElementById('setting-font-size-value')
 const settingWordWrapToggle = document.getElementById('setting-word-wrap-toggle')
 const settingMinimapToggle = document.getElementById('setting-minimap-toggle')
 const settingPreviewAutoRefreshToggle = document.getElementById('setting-preview-auto-refresh-toggle')
+const settingRestoreWorkspaceToggle = document.getElementById('setting-restore-workspace-toggle')
 const settingTerminalHeightInput = document.getElementById('setting-terminal-height-input')
 const settingTerminalHeightValue = document.getElementById('setting-terminal-height-value')
+const settingLineHeightInput = document.getElementById('setting-line-height-input')
+const settingLineHeightValue = document.getElementById('setting-line-height-value')
+const settingTabSizeSelect = document.getElementById('setting-tab-size-select')
+const settingTerminalFontSizeInput = document.getElementById('setting-terminal-font-size-input')
+const settingTerminalFontSizeValue = document.getElementById('setting-terminal-font-size-value')
 const themeOptionButtons = Array.from(document.querySelectorAll('[data-theme-option]'))
+const quickOpenOverlay = document.getElementById('quick-open-overlay')
+const quickOpenInput = document.getElementById('quick-open-input')
+const quickOpenList = document.getElementById('quick-open-list')
+const quickOpenEmpty = document.getElementById('quick-open-empty')
 
 const ICONS = {
   folder: `<svg class="item-icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2 4.5A1.5 1.5 0 013.5 3h3l1.5 1.5H12.5A1.5 1.5 0 0114 6v5.5A1.5 1.5 0 0112.5 13h-9A1.5 1.5 0 012 11.5V4.5z" fill="currentColor" opacity="0.28"/><path d="M2 4.5A1.5 1.5 0 013.5 3h3l1.5 1.5H12.5A1.5 1.5 0 0114 6v5.5A1.5 1.5 0 0112.5 13h-9A1.5 1.5 0 012 11.5V4.5z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg>`,
@@ -206,10 +274,13 @@ const ICONS = {
   rename: `<svg viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2 10h2l5.5-5.5-2-2L2.5 8v2z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M6.8 3.2l2 2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>`,
   duplicate: `<svg viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 4h5v6H4z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M3 8H2V2h6v1" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   trash: `<svg viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2 3h8M5 3V2h2v1M4 3v6h4V3" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  copy: `<svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 4H3a1 1 0 00-1 1v8a1 1 0 001 1h6a1 1 0 001-1v-1" stroke="currentColor" stroke-width="1.2"/><rect x="6" y="2" width="8" height="10" rx="1" stroke="currentColor" stroke-width="1.2"/></svg>`,
   close: `<svg viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:10px;height:10px"><path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>`,
 }
 
 document.getElementById('open-folder-btn').addEventListener('click', openFolder)
+openWelcomeFolderBtn.addEventListener('click', openFolder)
+openQuickOpenBtn.addEventListener('click', openQuickOpen)
 document.getElementById('refresh-btn').addEventListener('click', () => refreshFolder())
 document.getElementById('new-file-btn').addEventListener('click', () => promptCreate('file'))
 document.getElementById('new-folder-btn').addEventListener('click', () => promptCreate('folder'))
@@ -235,6 +306,10 @@ settingFontSizeInput.addEventListener('input', persistAppSettings)
 settingWordWrapToggle.addEventListener('change', persistAppSettings)
 settingMinimapToggle.addEventListener('change', persistAppSettings)
 settingPreviewAutoRefreshToggle.addEventListener('change', persistAppSettings)
+settingRestoreWorkspaceToggle.addEventListener('change', persistAppSettings)
+settingLineHeightInput.addEventListener('input', persistAppSettings)
+settingTabSizeSelect.addEventListener('change', persistAppSettings)
+settingTerminalFontSizeInput.addEventListener('input', persistAppSettings)
 settingTerminalHeightInput.addEventListener('input', persistAppSettings)
 treeSearchInput.addEventListener('input', (event) => {
   state.treeFilter = event.target.value.trim()
@@ -249,6 +324,15 @@ treeSearchInput.addEventListener('keydown', (event) => {
   treeSearchInput.blur()
 })
 document.addEventListener('keydown', handleGlobalKeydown)
+quickOpenOverlay.addEventListener('click', (event) => {
+  if (event.target === quickOpenOverlay) closeQuickOpen()
+})
+quickOpenInput.addEventListener('input', () => {
+  state.quickOpen.query = quickOpenInput.value.trim()
+  state.quickOpen.highlightedIndex = 0
+  renderQuickOpen()
+})
+quickOpenInput.addEventListener('keydown', handleQuickOpenKeydown)
 togglePreviewBtn.addEventListener('click', () => toggleUtilityPanel('preview'))
 toggleAssistantBtn.addEventListener('click', () => toggleUtilityPanel('assistant'))
 runPythonBtn.addEventListener('click', runActivePythonFile)
@@ -266,6 +350,10 @@ aiProviderSelect.addEventListener('change', handleAiProviderChange)
 aiEndpointInput.addEventListener('input', persistAiSettings)
 aiModelInput.addEventListener('input', persistAiSettings)
 aiKeyInput.addEventListener('input', persistAiSettings)
+githubTokenInput.addEventListener('input', handleGitHubTokenInput)
+githubConnectBtn.addEventListener('click', connectGitHubToken)
+githubCliConnectBtn.addEventListener('click', connectGitHubFromCli)
+githubDisconnectBtn.addEventListener('click', clearGitHubAuth)
 aiIncludeGitToggle.addEventListener('change', persistAiSettings)
 aiRefreshGitBtn.addEventListener('click', () => refreshAiGitContext(true))
 aiPromptInput.addEventListener('input', renderAiState)
@@ -291,6 +379,7 @@ window.korin.onTerminalExit(handleTerminalExit)
 
 terminalPanelEl.setAttribute('aria-hidden', 'true')
 hydrateAiSettingsInputs()
+hydrateGitHubInputs()
 hydrateSettingsControls()
 applyAppSettings()
 initSidebarResize()
@@ -303,14 +392,46 @@ renderPythonState()
 renderTerminalState()
 renderTreeFromState()
 renderStatusBar()
+renderRecentWorkspaces()
+renderQuickOpen()
+attemptRestoreLastWorkspace()
 
 async function openFolder() {
   if (!confirmContinueWithUnsaved('Open another folder and discard those changes')) return
 
   const result = await window.korin.openFolder()
   if (!result) return
+  if (!result.success) {
+    setStatusMessage(result.error || 'Could not open folder', true)
+    return
+  }
 
-  closeAllTabs({ force: true })
+  applyWorkspaceResult(result)
+}
+
+async function loadWorkspacePath(folderPath, options = {}) {
+  if (!folderPath) return false
+  if (!options.skipUnsavedConfirm && !confirmContinueWithUnsaved('Open another folder and discard those changes')) return false
+
+  const result = await window.korin.refreshFolder(folderPath)
+  if (!result?.success) {
+    removeWorkspaceFromHistory(folderPath)
+    if (normalizePath(state.workspace.lastWorkspacePath || '') === normalizePath(folderPath)) {
+      state.workspace.lastWorkspacePath = ''
+      persistWorkspaceState()
+    }
+    renderRecentWorkspaces()
+    if (!options.silentFailure) setStatusMessage(result?.error || 'Could not open workspace', true, 3600)
+    return false
+  }
+
+  applyWorkspaceResult(result, options)
+  return true
+}
+
+function applyWorkspaceResult(result, options = {}) {
+  closeAllTabs({ force: true, remember: false })
+  state.closedTabs = []
   state.rootPath = result.path
   state.rootName = result.tree.name
   state.treeData = result.tree
@@ -325,19 +446,23 @@ async function openFolder() {
   folderNameEl.textContent = result.tree.name
   folderPathEl.textContent = result.path
   setSelectedItem(result.path, 'folder')
+  recordWorkspaceVisit(result.path, result.tree.name)
   renderTreeFromState()
   syncWorkspaceState()
   renderAiState()
   renderPythonState()
   refreshAiGitContext(true)
   schedulePreviewRefresh(true)
-  setStatusMessage('Workspace loaded')
+  if (!options.silentStatus) setStatusMessage(options.statusMessage || 'Workspace loaded')
 }
 
 async function refreshFolder(options = {}) {
   if (!state.rootPath) return
   const result = await window.korin.refreshFolder(state.rootPath)
-  if (!result) return
+  if (!result?.success) {
+    setStatusMessage(result?.error || 'Could not refresh folder', true)
+    return
+  }
 
   state.treeData = result.tree
   state.rootName = result.tree.name
@@ -387,7 +512,7 @@ function createTreeItem(node, depth, forceExpanded) {
     row.dataset.type = 'folder'
     row.title = node.path
     row.style.paddingLeft = `${10 + depth * 16}px`
-    row.innerHTML = `<span class="chevron">${expanded ? ICONS.chevronDown : ICONS.chevronRight}</span><span class="folder-icon-slot">${expanded ? ICONS.folderOpen : ICONS.folder}</span><span class="label">${highlightSearchMatch(node.name)}</span><span class="tree-item-actions"><button class="tree-action-btn tree-rename-btn" type="button" title="Rename">${ICONS.rename}</button><button class="tree-action-btn tree-duplicate-btn" type="button" title="Duplicate">${ICONS.duplicate}</button><button class="tree-delete-btn" type="button" title="Delete">${ICONS.trash}</button></span>`
+    row.innerHTML = `<span class="chevron">${expanded ? ICONS.chevronDown : ICONS.chevronRight}</span><span class="folder-icon-slot">${expanded ? ICONS.folderOpen : ICONS.folder}</span><span class="label">${highlightSearchMatch(node.name)}</span><span class="tree-item-actions"><button class="tree-action-btn tree-copy-path-btn" type="button" title="Copy Path">${ICONS.copy}</button><button class="tree-action-btn tree-rename-btn" type="button" title="Rename">${ICONS.rename}</button><button class="tree-action-btn tree-duplicate-btn" type="button" title="Duplicate">${ICONS.duplicate}</button><button class="tree-delete-btn" type="button" title="Delete">${ICONS.trash}</button></span>`
 
     const childrenEl = document.createElement('div')
     childrenEl.className = 'tree-children'
@@ -402,6 +527,12 @@ function createTreeItem(node, depth, forceExpanded) {
       else state.expandedFolders.add(node.path)
       row.querySelector('.chevron').innerHTML = collapsed ? ICONS.chevronRight : ICONS.chevronDown
       row.querySelector('.folder-icon-slot').innerHTML = collapsed ? ICONS.folder : ICONS.folderOpen
+    })
+
+    row.querySelector('.tree-copy-path-btn').addEventListener('click', (event) => {
+      event.stopPropagation()
+      navigator.clipboard.writeText(node.path)
+      setStatusMessage('Path copied to clipboard')
     })
 
     row.querySelector('.tree-delete-btn').addEventListener('click', async (event) => {
@@ -430,12 +561,18 @@ function createTreeItem(node, depth, forceExpanded) {
   item.dataset.type = 'file'
   item.title = node.path
   item.style.paddingLeft = `${24 + depth * 16}px`
-  item.innerHTML = `${ICONS.file}<span class="label">${highlightSearchMatch(node.name)}</span><span class="tree-item-actions"><button class="tree-action-btn tree-rename-btn" type="button" title="Rename">${ICONS.rename}</button><button class="tree-action-btn tree-duplicate-btn" type="button" title="Duplicate">${ICONS.duplicate}</button><button class="tree-delete-btn" type="button" title="Delete">${ICONS.trash}</button></span>`
+  item.innerHTML = `${ICONS.file}<span class="label">${highlightSearchMatch(node.name)}</span><span class="tree-item-actions"><button class="tree-action-btn tree-copy-path-btn" type="button" title="Copy Path">${ICONS.copy}</button><button class="tree-action-btn tree-rename-btn" type="button" title="Rename">${ICONS.rename}</button><button class="tree-action-btn tree-duplicate-btn" type="button" title="Duplicate">${ICONS.duplicate}</button><button class="tree-delete-btn" type="button" title="Delete">${ICONS.trash}</button></span>`
 
   item.addEventListener('click', async (event) => {
     if (event.target.closest('.tree-delete-btn')) return
     setSelectedItem(node.path, 'file')
     await openFile(node.path, node.name)
+  })
+
+  item.querySelector('.tree-copy-path-btn').addEventListener('click', (event) => {
+    event.stopPropagation()
+    navigator.clipboard.writeText(node.path)
+    setStatusMessage('Path copied to clipboard')
   })
 
   item.querySelector('.tree-delete-btn').addEventListener('click', async (event) => {
@@ -648,6 +785,7 @@ function closeTab(id, options = {}) {
 
   const tab = state.openTabs[index]
   if (!options.force && tab.unsaved && !window.confirm(`Close "${tab.name}" and discard unsaved changes?`)) return false
+  if (options.remember !== false) rememberClosedTab(tab)
 
   tab.model?.dispose()
   state.openTabs.splice(index, 1)
@@ -681,7 +819,27 @@ function closeTabsForPath(itemPath) {
     .filter((tab) => isSameOrDescendantPath(tab.path, itemPath))
     .map((tab) => tab.id)
     .reverse()
-    .forEach((id) => closeTab(id, { force: true }))
+    .forEach((id) => closeTab(id, { force: true, remember: false }))
+}
+
+function rememberClosedTab(tab) {
+  state.closedTabs = [
+    { path: tab.path, name: tab.name },
+    ...state.closedTabs.filter((entry) => normalizePath(entry.path) !== normalizePath(tab.path)),
+  ].slice(0, MAX_CLOSED_TABS)
+}
+
+async function reopenLastClosedTab() {
+  while (state.closedTabs.length) {
+    const entry = state.closedTabs.shift()
+    if (!state.rootPath || !previewSourceExists(entry.path)) continue
+    expandAncestors(entry.path)
+    await openFile(entry.path, entry.name)
+    setStatusMessage(`Reopened ${entry.name}`)
+    return
+  }
+
+  setStatusMessage('No closed tab to reopen', true)
 }
 
 async function saveActiveTab() {
@@ -1014,9 +1172,13 @@ function loadAppSettings() {
       theme: APP_THEME_PRESETS[parsed.theme] ? parsed.theme : defaults.theme,
       fontSize: clamp(Number(parsed.fontSize) || defaults.fontSize, 12, 20),
       terminalHeight: clamp(Number(parsed.terminalHeight) || defaults.terminalHeight, 160, 360),
+      lineHeight: clamp(Number(parsed.lineHeight) || defaults.lineHeight, 18, 32),
+      tabSize: [2, 4].includes(Number(parsed.tabSize)) ? Number(parsed.tabSize) : defaults.tabSize,
+      terminalFontSize: clamp(Number(parsed.terminalFontSize) || defaults.terminalFontSize, 10, 18),
       wordWrap: Boolean(parsed.wordWrap),
       minimap: Boolean(parsed.minimap),
       previewAutoRefresh: parsed.previewAutoRefresh !== false,
+      restoreLastWorkspace: parsed.restoreLastWorkspace !== false,
     }
   } catch (_) {
     return defaults
@@ -1029,7 +1191,11 @@ function hydrateSettingsControls() {
   settingWordWrapToggle.checked = state.settings.wordWrap
   settingMinimapToggle.checked = state.settings.minimap
   settingPreviewAutoRefreshToggle.checked = state.settings.previewAutoRefresh
+  settingRestoreWorkspaceToggle.checked = state.settings.restoreLastWorkspace
   settingTerminalHeightInput.value = String(state.settings.terminalHeight)
+  settingLineHeightInput.value = String(state.settings.lineHeight)
+  settingTabSizeSelect.value = String(state.settings.tabSize)
+  settingTerminalFontSizeInput.value = String(state.settings.terminalFontSize)
   updateSettingsValueLabels()
   renderThemeOptions()
 }
@@ -1041,7 +1207,11 @@ function persistAppSettings() {
     wordWrap: settingWordWrapToggle.checked,
     minimap: settingMinimapToggle.checked,
     previewAutoRefresh: settingPreviewAutoRefreshToggle.checked,
+    restoreLastWorkspace: settingRestoreWorkspaceToggle.checked,
     terminalHeight: clamp(Number(settingTerminalHeightInput.value) || 220, 160, 360),
+    lineHeight: clamp(Number(settingLineHeightInput.value) || 22, 18, 32),
+    tabSize: Number(settingTabSizeSelect.value) || 2,
+    terminalFontSize: clamp(Number(settingTerminalFontSizeInput.value) || 12, 10, 18),
   }
 
   localStorage.setItem(APP_SETTINGS_STORAGE_KEY, JSON.stringify(state.settings))
@@ -1053,12 +1223,16 @@ function persistAppSettings() {
 function applyAppSettings() {
   bodyEl.dataset.theme = state.settings.theme
   terminalPanelEl.style.height = `${state.settings.terminalHeight}px`
+  terminalOutputEl.style.fontSize = `${state.settings.terminalFontSize}px`
+  terminalInputEl.style.fontSize = `${state.settings.terminalFontSize}px`
 
   if (!state.editor) return
 
   state.editor.updateOptions({
     fontSize: state.settings.fontSize,
     wordWrap: state.settings.wordWrap ? 'on' : 'off',
+    lineHeight: state.settings.lineHeight,
+    tabSize: state.settings.tabSize,
     minimap: { enabled: state.settings.minimap },
   })
   monaco.editor.setTheme(getMonacoThemeName(state.settings.theme))
@@ -1067,6 +1241,8 @@ function applyAppSettings() {
 function updateSettingsValueLabels() {
   settingFontSizeValue.textContent = `${state.settings.fontSize}px`
   settingTerminalHeightValue.textContent = `${state.settings.terminalHeight}px`
+  settingLineHeightValue.textContent = `${state.settings.lineHeight}px`
+  settingTerminalFontSizeValue.textContent = `${state.settings.terminalFontSize}px`
 }
 
 function openSettingsModal() {
@@ -1109,8 +1285,104 @@ function getDefaultAppSettings() {
     wordWrap: false,
     minimap: false,
     previewAutoRefresh: true,
+    restoreLastWorkspace: true,
     terminalHeight: 220,
+    lineHeight: 22,
+    tabSize: 2,
+    terminalFontSize: 12,
   }
+}
+
+function loadWorkspaceState() {
+  const defaults = {
+    recentWorkspaces: [],
+    lastWorkspacePath: '',
+  }
+
+  try {
+    const raw = localStorage.getItem(WORKSPACE_STATE_STORAGE_KEY)
+    if (!raw) return defaults
+
+    const parsed = JSON.parse(raw)
+    const recentWorkspaces = Array.isArray(parsed.recentWorkspaces)
+      ? parsed.recentWorkspaces
+          .map((entry) => ({
+            path: String(entry?.path || '').trim(),
+            name: String(entry?.name || '').trim() || pathBaseName(String(entry?.path || '').trim()),
+          }))
+          .filter((entry) => entry.path)
+          .slice(0, MAX_RECENT_WORKSPACES)
+      : []
+
+    return {
+      recentWorkspaces,
+      lastWorkspacePath: String(parsed.lastWorkspacePath || '').trim(),
+    }
+  } catch (_) {
+    return defaults
+  }
+}
+
+function persistWorkspaceState() {
+  localStorage.setItem(WORKSPACE_STATE_STORAGE_KEY, JSON.stringify(state.workspace))
+}
+
+function recordWorkspaceVisit(folderPath, folderName) {
+  const normalized = normalizePath(folderPath)
+  state.workspace.lastWorkspacePath = folderPath
+  state.workspace.recentWorkspaces = [
+    { path: folderPath, name: folderName || pathBaseName(folderPath) },
+    ...state.workspace.recentWorkspaces.filter((entry) => normalizePath(entry.path) !== normalized),
+  ].slice(0, MAX_RECENT_WORKSPACES)
+  persistWorkspaceState()
+  renderRecentWorkspaces()
+}
+
+function removeWorkspaceFromHistory(folderPath) {
+  const normalized = normalizePath(folderPath)
+  state.workspace.recentWorkspaces = state.workspace.recentWorkspaces.filter((entry) => normalizePath(entry.path) !== normalized)
+  if (normalizePath(state.workspace.lastWorkspacePath || '') === normalized) state.workspace.lastWorkspacePath = ''
+  persistWorkspaceState()
+}
+
+function loadGitHubAuth() {
+  const defaults = {
+    token: '',
+    connected: false,
+    login: '',
+    name: '',
+    source: '',
+    busy: false,
+    error: '',
+  }
+
+  try {
+    const raw = localStorage.getItem(GITHUB_AUTH_STORAGE_KEY)
+    if (!raw) return defaults
+
+    const parsed = JSON.parse(raw)
+    return {
+      ...defaults,
+      token: typeof parsed.token === 'string' ? parsed.token : '',
+      connected: Boolean(parsed.token),
+      login: typeof parsed.login === 'string' ? parsed.login : '',
+      name: typeof parsed.name === 'string' ? parsed.name : '',
+      source: typeof parsed.source === 'string' ? parsed.source : '',
+    }
+  } catch (_) {
+    return defaults
+  }
+}
+
+function persistGitHubAuth() {
+  const persisted = {
+    token: state.ai.github.token || '',
+    connected: Boolean(state.ai.github.token),
+    login: state.ai.github.login || '',
+    name: state.ai.github.name || '',
+    source: state.ai.github.source || '',
+  }
+  localStorage.setItem(GITHUB_AUTH_STORAGE_KEY, JSON.stringify(persisted))
 }
 
 function loadAiSettings() {
@@ -1156,6 +1428,11 @@ function hydrateAiSettingsInputs() {
   renderAiProviderSettings()
 }
 
+function hydrateGitHubInputs() {
+  githubTokenInput.value = state.ai.github.token || ''
+  renderGitHubAuthState()
+}
+
 function handleAiProviderChange() {
   const preset = getAiProviderPreset(aiProviderSelect.value)
   if (aiProviderSelect.value !== 'custom') {
@@ -1168,12 +1445,153 @@ function handleAiProviderChange() {
 }
 
 function renderAiProviderSettings() {
-  const preset = getAiProviderPreset(aiProviderSelect.value || state.ai.settings.provider)
+  const provider = aiProviderSelect.value || state.ai.settings.provider
+  const preset = getAiProviderPreset(provider)
   aiKeyLabel.textContent = preset.keyLabel
   aiKeyInput.placeholder = preset.keyPlaceholder
   aiEndpointInput.placeholder = preset.endpoint || 'https://example.com/v1/chat/completions'
   aiModelInput.placeholder = preset.model || 'your-model-name'
-  aiProviderNote.textContent = preset.note
+  aiProviderNote.textContent = buildAiProviderNote(provider, preset)
+}
+
+function buildAiProviderNote(provider, preset) {
+  const notes = [preset.note]
+
+  if ((provider === 'github-models' || provider === 'copilot') && state.ai.github.connected && state.ai.github.token && !aiKeyInput.value.trim()) {
+    notes.push(`Using the connected GitHub account token for ${state.ai.github.login || state.ai.github.name || 'this session'} unless you enter another token here.`)
+  }
+
+  if (provider === 'copilot') {
+    notes.push('A full browser-based GitHub OAuth sign-in is not bundled in this build, so GitHub token auth or an existing gh CLI login is the supported path today.')
+  }
+
+  return notes.join(' ')
+}
+
+function handleGitHubTokenInput() {
+  if (state.ai.github.error) state.ai.github.error = ''
+  renderGitHubAuthState()
+}
+
+function renderGitHubAuthState() {
+  const draftToken = githubTokenInput.value.trim()
+  const draftChanged = draftToken && draftToken !== state.ai.github.token
+
+  githubConnectBtn.disabled = state.ai.github.busy || !draftToken
+  githubCliConnectBtn.disabled = state.ai.github.busy
+  githubDisconnectBtn.disabled = state.ai.github.busy || (!draftToken && !state.ai.github.connected)
+  githubConnectBtn.textContent = state.ai.github.busy ? 'Connecting...' : 'Connect'
+  githubCliConnectBtn.textContent = state.ai.github.busy ? 'Checking...' : 'Use gh Login'
+
+  if (state.ai.github.busy) {
+    githubAuthStatusEl.textContent = 'Checking your GitHub connection...'
+  } else if (state.ai.github.error) {
+    githubAuthStatusEl.textContent = state.ai.github.error
+  } else if (draftChanged) {
+    githubAuthStatusEl.textContent = 'Token updated locally. Click Connect to validate it and use it for GitHub-backed AI providers.'
+  } else if (state.ai.github.connected) {
+    const sourceLabel = state.ai.github.source === 'gh-cli' ? 'GitHub CLI' : 'manual token'
+    const identity = state.ai.github.login || state.ai.github.name || 'GitHub account'
+    githubAuthStatusEl.textContent = `Connected as ${identity} via ${sourceLabel}. Local Git status and diff continue to come from your workspace.`
+  } else {
+    githubAuthStatusEl.textContent = 'Not connected. Add a GitHub token for GitHub Models, or try an existing GitHub CLI login.'
+  }
+}
+
+function updateGitHubAuth(nextState) {
+  state.ai.github = {
+    ...state.ai.github,
+    ...nextState,
+  }
+  persistGitHubAuth()
+  renderGitHubAuthState()
+  renderAiProviderSettings()
+  renderAiState()
+}
+
+async function connectGitHubToken() {
+  const token = githubTokenInput.value.trim()
+  if (!token) {
+    setStatusMessage('Enter a GitHub token first', true)
+    return
+  }
+
+  updateGitHubAuth({ busy: true, error: '' })
+  const result = await window.korin.connectGitHub(token)
+
+  if (!result.success) {
+    updateGitHubAuth({
+      busy: false,
+      connected: false,
+      token: '',
+      login: '',
+      name: '',
+      source: '',
+      error: result.error || 'GitHub connection failed.',
+    })
+    setStatusMessage(result.error || 'GitHub connection failed', true)
+    return
+  }
+
+  githubTokenInput.value = token
+  updateGitHubAuth({
+    busy: false,
+    connected: true,
+    token,
+    login: result.login || '',
+    name: result.name || '',
+    source: 'manual',
+    error: '',
+  })
+  setStatusMessage(`GitHub connected${result.login ? `: ${result.login}` : ''}`)
+}
+
+async function connectGitHubFromCli() {
+  updateGitHubAuth({ busy: true, error: '' })
+  const result = await window.korin.useGitHubCliLogin()
+
+  if (!result.success) {
+    updateGitHubAuth({
+      busy: false,
+      connected: state.ai.github.connected,
+      error: result.error || 'GitHub CLI login is unavailable.',
+    })
+    setStatusMessage(result.error || 'GitHub CLI login is unavailable', true)
+    return
+  }
+
+  githubTokenInput.value = result.token || ''
+  updateGitHubAuth({
+    busy: false,
+    connected: true,
+    token: result.token || '',
+    login: result.login || '',
+    name: result.name || '',
+    source: 'gh-cli',
+    error: '',
+  })
+  setStatusMessage(`GitHub CLI connected${result.login ? `: ${result.login}` : ''}`)
+}
+
+function clearGitHubAuth() {
+  githubTokenInput.value = ''
+  updateGitHubAuth({
+    token: '',
+    connected: false,
+    login: '',
+    name: '',
+    source: '',
+    busy: false,
+    error: '',
+  })
+  setStatusMessage('GitHub connection cleared')
+}
+
+function resolveAiApiKey(provider = state.ai.settings.provider) {
+  const directKey = aiKeyInput.value.trim()
+  if (directKey) return directKey
+  if ((provider === 'github-models' || provider === 'copilot') && state.ai.github.connected) return state.ai.github.token || ''
+  return ''
 }
 
 function persistAiSettings() {
@@ -1254,8 +1672,10 @@ function renderAiState() {
       : 'Open a file or folder to give the assistant context'
 
   aiContextEl.textContent = `${provider.label} • ${fileContext}`
+  aiContextEl.textContent = String(aiContextEl.textContent || '').replaceAll('â€¢', '-').replaceAll('•', '-')
   aiSendBtn.disabled = state.ai.busy
   aiInsertBtn.disabled = !state.ai.response || !activeTab || !state.editor
+  aiInsertBtn.textContent = selectionText ? 'Apply to Selection' : 'Apply to Editor'
   aiClearBtn.disabled = !state.ai.response && !aiPromptInput.value
   aiRefreshGitBtn.disabled = !state.rootPath || state.ai.git.loading
   aiIncludeGitToggle.disabled = !state.rootPath
@@ -1294,6 +1714,18 @@ async function sendAiPrompt(promptOverride = '') {
   }
 
   persistAiSettings()
+  const resolvedApiKey = resolveAiApiKey(state.ai.settings.provider)
+  if (!resolvedApiKey) {
+    const provider = state.ai.settings.provider
+    const message = provider === 'github-models' || provider === 'copilot'
+      ? 'Connect GitHub or enter a GitHub token before using this provider'
+      : provider === 'gemini'
+        ? 'Add a Gemini API key before using Gemini'
+        : 'Add an API key before using the AI assistant'
+    setStatusMessage(message, true)
+    return
+  }
+
   let gitContext = null
   if (state.ai.settings.includeGitContext && state.rootPath) {
     gitContext = await refreshAiGitContext()
@@ -1306,6 +1738,7 @@ async function sendAiPrompt(promptOverride = '') {
 
   const result = await window.korin.askAi({
     ...state.ai.settings,
+    apiKey: resolvedApiKey,
     instructions: buildAiInstructions(),
     prompt: buildAiPrompt(prompt, activeTab, gitContext),
   })
@@ -1378,6 +1811,16 @@ function clearAiResponse() {
   renderAiState()
 }
 
+function extractApplyTextFromAiResponse(response) {
+  const text = String(response || '').trim()
+  if (!text) return ''
+
+  const codeBlockMatch = text.match(/```(?:[\w.+-]+)?\r?\n([\s\S]*?)```/)
+  if (!codeBlockMatch) return text
+
+  return codeBlockMatch[1].replace(/\r\n/g, '\n').replace(/\n$/, '')
+}
+
 function insertAiResponseIntoEditor() {
   if (!state.ai.response || !state.editor) return
 
@@ -1393,14 +1836,14 @@ function insertAiResponseIntoEditor() {
 
   state.editor.executeEdits('korin-ai', [{
     range,
-    text: state.ai.response,
+    text: extractApplyTextFromAiResponse(state.ai.response),
     forceMoveMarkers: true,
   }])
   state.editor.focus()
 
   const activeTab = getActiveTab()
   if (activeTab?.model) markTabDirty(activeTab, activeTab.model.getValue() !== activeTab.content)
-  setStatusMessage('AI result inserted')
+  setStatusMessage(selection && !selection.isEmpty() ? 'AI suggestion applied to selection' : 'AI result inserted')
 }
 
 function getEditorSelectionText() {
@@ -1483,6 +1926,17 @@ function defineKorinTheme() {
     { token: 'invalid', foreground: 'ff6b6b', fontStyle: 'underline' },
   ]
 
+  const lightSyntaxRules = [
+    { token: '', foreground: '24292e' },
+    { token: 'comment', foreground: '6a737d', fontStyle: 'italic' },
+    { token: 'string', foreground: '032f62' },
+    { token: 'entity.name.function', foreground: '6f42c1' },
+    { token: 'support.function', foreground: '6f42c1' },
+    { token: 'constant.numeric', foreground: '005cc5' },
+    { token: 'number', foreground: '005cc5' },
+    { token: 'keyword.operator', foreground: 'd73a49' },
+  ]
+
   const themeVariants = {
     violet: {
       accent: 'a78bfa',
@@ -1520,22 +1974,140 @@ function defineKorinTheme() {
       indent: '#6b4323',
       widgetBorder: '#6b4323',
     },
+    forest: {
+      accent: '86efac',
+      accentDim: '2d5a44',
+      operator: '4ade80',
+      selection: '#1a3a2a',
+      inactiveSelection: '#122a1e',
+      match: '#2d5a44',
+      lineHighlight: '#1a251e',
+      lineBorder: '#202d24',
+      indent: '#2d4a3a',
+      widgetBorder: '#2d4a3a',
+    },
+    sea: {
+      accent: '60d9fa',
+      accentDim: '2d5a8a',
+      operator: '38bdf8',
+      selection: '#1a3a5a',
+      inactiveSelection: '#122a40',
+      match: '#2d5a8a',
+      lineHighlight: '#1a2530',
+      lineBorder: '#202d38',
+      indent: '#2d4a68',
+      widgetBorder: '#2d4a68',
+    },
+    'high-contrast': {
+      base: 'hc-black',
+      accent: 'ffff00',
+      accentDim: 'ffffff',
+      operator: 'ffffff',
+      selection: '#ffffff',
+      inactiveSelection: '#444444',
+      match: '#ffff00',
+      lineHighlight: '#000000',
+      lineBorder: '#ffff00',
+      indent: '#ffff00',
+      widgetBorder: '#ffffff',
+      foreground: '#ffffff',
+      background: '#000000',
+      gutter: '#000000',
+    },
+    arctic: {
+      base: 'vs',
+      accent: '005cc5',
+      accentDim: '2188ff',
+      operator: 'd73a49',
+      selection: '#c8e1ff',
+      inactiveSelection: '#e1e4e8',
+      match: '#ffdf5d',
+      lineHighlight: '#f6f8fa',
+      lineBorder: '#e1e4e8',
+      indent: '#d1d5da',
+      widgetBorder: '#d1d5da',
+      foreground: '#24292e',
+      background: '#ffffff',
+      gutter: '#f6f8fa',
+    },
+    paper: {
+      base: 'vs',
+      accent: '953800',
+      accentDim: 'ba4300',
+      operator: '005cc5',
+      selection: '#f6e0b3',
+      inactiveSelection: '#f2e5bc',
+      match: '#e6db74',
+      lineHighlight: '#f0e7d0',
+      lineBorder: '#e6dec5',
+      indent: '#d6cdb5',
+      widgetBorder: '#d6cdb5',
+      foreground: '#433e30',
+      background: '#fdf6e3',
+      gutter: '#f5f0e1',
+    },
+    'solarized-dark': {
+      base: 'vs-dark',
+      accent: '268bd2',
+      accentDim: '073642',
+      operator: '859900',
+      selection: '#073642',
+      inactiveSelection: '#00212b',
+      match: '#586e75',
+      lineHighlight: '#073642',
+      lineBorder: '#073642',
+      indent: '#586e75',
+      widgetBorder: '#073642',
+      foreground: '#839496',
+      background: '#002b36',
+      gutter: '#00212b',
+      shared: [
+        { token: 'keyword', foreground: '859900' },
+        { token: 'string', foreground: '2aa198' },
+        { token: 'comment', foreground: '586e75' },
+        { token: 'entity.name.function', foreground: '268bd2' },
+      ]
+    },
+    'solarized-light': {
+      base: 'vs',
+      accent: '268bd2',
+      accentDim: 'eee8d5',
+      operator: '859900',
+      selection: '#eee8d5',
+      inactiveSelection: '#fdf6e3',
+      match: '#93a1a1',
+      lineHighlight: '#eee8d5',
+      lineBorder: '#eee8d5',
+      indent: '#93a1a1',
+      widgetBorder: '#eee8d5',
+      foreground: '#657b83',
+      background: '#fdf6e3',
+      gutter: '#eee8d5',
+      shared: [
+        { token: '', foreground: '657b83' },
+        { token: 'comment', foreground: '93a1a1' },
+        { token: 'string', foreground: '2aa198' },
+        { token: 'keyword', foreground: '859900' },
+        { token: 'entity.name.function', foreground: '268bd2' },
+      ]
+    },
   }
 
   Object.entries(themeVariants).forEach(([name, palette]) => {
     monaco.editor.defineTheme(`korin-${name}`, {
-      base: 'vs-dark',
+      base: palette.base || 'vs-dark',
       inherit: true,
       rules: [
-        ...sharedRules,
+        ...(palette.base === 'vs' ? lightSyntaxRules : sharedRules),
         { token: 'keyword', foreground: palette.accent },
         { token: 'keyword.control', foreground: palette.accent },
         { token: 'keyword.operator', foreground: palette.operator },
         { token: 'operator', foreground: palette.operator },
+        ...(palette.shared || []),
       ],
       colors: {
-        'editor.background': '#1e1e1e',
-        'editor.foreground': '#e8e8e8',
+        'editor.background': palette.background || '#1e1e1e',
+        'editor.foreground': palette.foreground || '#e8e8e8',
         'editorCursor.foreground': `#${palette.accent}`,
         'editor.lineHighlightBackground': palette.lineHighlight,
         'editor.lineHighlightBorder': palette.lineBorder,
@@ -1543,9 +2115,9 @@ function defineKorinTheme() {
         'editor.inactiveSelectionBackground': palette.inactiveSelection,
         'editor.findMatchBackground': palette.match,
         'editor.findMatchHighlightBackground': palette.inactiveSelection,
-        'editorGutter.background': '#1a1a1a',
-        'editorLineNumber.foreground': '#3a3a4a',
-        'editorLineNumber.activeForeground': `#${palette.accentDim}`,
+        'editorGutter.background': palette.gutter || (palette.base === 'vs' ? '#f0f0f0' : '#1a1a1a'),
+        'editorLineNumber.foreground': palette.base === 'vs' ? '#999999' : '#3a3a4a',
+        'editorLineNumber.activeForeground': palette.base === 'vs' ? '#333333' : `#${palette.accentDim}`,
         'editorIndentGuide.background': '#252525',
         'editorIndentGuide.activeBackground': palette.indent,
         'editorBracketMatch.background': palette.selection,
@@ -1747,6 +2319,10 @@ function collectWorkspaceEntries(node, entries = []) {
   return entries
 }
 
+function collectWorkspaceFiles(node) {
+  return collectWorkspaceEntries(node).filter((entry) => entry.type === 'file')
+}
+
 function monacoUriToPath(uri) {
   return normalizePath(uri.fsPath || uri.path.replace(/^\/([A-Za-z]:)/, '$1'))
 }
@@ -1769,9 +2345,10 @@ function initEditor() {
   state.editor = monaco.editor.create(document.getElementById('monaco-container'), {
     theme: getMonacoThemeName(state.settings.theme),
     fontSize: state.settings.fontSize,
+    lineHeight: state.settings.lineHeight,
+    tabSize: state.settings.tabSize,
     fontFamily: "'Cascadia Code', 'JetBrains Mono', 'Fira Code', monospace",
     fontLigatures: true,
-    lineHeight: 22,
     minimap: { enabled: state.settings.minimap },
     scrollBeyondLastLine: false,
     smoothScrolling: true,
@@ -1801,6 +2378,8 @@ function initEditor() {
   state.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, saveActiveTab)
   state.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyS, saveAllTabs)
   state.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyW, () => state.activeTabId && closeTab(state.activeTabId))
+  state.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyP, openQuickOpen)
+  state.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyT, reopenLastClosedTab)
   state.editor.addCommand(monaco.KeyCode.F5, runActivePythonFile)
   state.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, runActivePythonFile)
   state.editor.onDidChangeModelContent(() => {
@@ -1835,7 +2414,44 @@ function syncWorkspaceState() {
   const hasTabs = state.openTabs.length > 0
   bodyEl.classList.toggle('has-open-tabs', hasTabs)
   noTabsHint.style.display = hasTabs ? 'none' : 'flex'
+  openQuickOpenBtn.disabled = !state.rootPath || !state.treeData
+  renderRecentWorkspaces()
   renderStatusBar()
+}
+
+function renderRecentWorkspaces() {
+  if (!state.workspace.recentWorkspaces.length) {
+    recentWorkspacesShell.hidden = true
+    recentWorkspacesEl.innerHTML = ''
+    return
+  }
+
+  recentWorkspacesShell.hidden = false
+  recentWorkspacesEl.innerHTML = ''
+
+  state.workspace.recentWorkspaces.forEach((entry) => {
+    const button = document.createElement('button')
+    button.className = 'recent-workspace-btn'
+    button.type = 'button'
+    button.title = entry.path
+    button.innerHTML = `<span class="recent-workspace-copy"><strong>${escapeHtml(entry.name)}</strong><small>${escapeHtml(entry.path)}</small></span><span class="recent-workspace-arrow">›</span>`
+    button.addEventListener('click', () => {
+      loadWorkspacePath(entry.path, { statusMessage: `Opened ${entry.name}` })
+    })
+    recentWorkspacesEl.appendChild(button)
+  })
+}
+
+async function attemptRestoreLastWorkspace() {
+  if (!state.settings.restoreLastWorkspace) return
+  if (state.rootPath || state.openTabs.length) return
+  if (!state.workspace.lastWorkspacePath) return
+
+  await loadWorkspacePath(state.workspace.lastWorkspacePath, {
+    skipUnsavedConfirm: true,
+    silentStatus: true,
+    silentFailure: true,
+  })
 }
 
 function renderStatusBar() {
@@ -1990,6 +2606,133 @@ function updatePathsAfterRename(oldPath, newPath) {
   if (wasSelected) setSelectedItem(remapPath(state.selectedItemPath, oldPath, newPath), state.selectedItemType)
 }
 
+function openQuickOpen() {
+  if (!state.rootPath || !state.treeData) {
+    setStatusMessage('Open a workspace first', true)
+    return
+  }
+
+  state.quickOpen.visible = true
+  state.quickOpen.query = ''
+  state.quickOpen.highlightedIndex = 0
+  quickOpenInput.value = ''
+  quickOpenOverlay.classList.remove('hidden')
+  renderQuickOpen()
+  quickOpenInput.focus()
+  quickOpenInput.select()
+}
+
+function closeQuickOpen() {
+  state.quickOpen.visible = false
+  state.quickOpen.query = ''
+  state.quickOpen.highlightedIndex = 0
+  state.quickOpen.items = []
+  quickOpenOverlay.classList.add('hidden')
+  state.editor?.focus()
+}
+
+function renderQuickOpen() {
+  if (!state.quickOpen.visible) return
+
+  state.quickOpen.items = buildQuickOpenItems(state.quickOpen.query)
+  state.quickOpen.highlightedIndex = state.quickOpen.items.length
+    ? clamp(state.quickOpen.highlightedIndex, 0, state.quickOpen.items.length - 1)
+    : 0
+  quickOpenList.innerHTML = ''
+  quickOpenEmpty.hidden = state.quickOpen.items.length > 0
+
+  state.quickOpen.items.forEach((item, index) => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = `quick-open-item${index === state.quickOpen.highlightedIndex ? ' active' : ''}`
+    button.innerHTML = `<span class="quick-open-icon">${ICONS.file}</span><span class="quick-open-copy"><span class="quick-open-name">${escapeHtml(item.name)}${item.isOpen ? ' • open' : ''}</span><span class="quick-open-path">${escapeHtml(item.relativePath)}</span></span>`
+    button.addEventListener('mouseenter', () => {
+      state.quickOpen.highlightedIndex = index
+      renderQuickOpen()
+    })
+    button.addEventListener('click', () => {
+      confirmQuickOpenSelection(index)
+    })
+    quickOpenList.appendChild(button)
+  })
+}
+
+function buildQuickOpenItems(query) {
+  const needle = String(query || '').trim().toLowerCase()
+  const openPaths = new Set(state.openTabs.map((tab) => normalizePath(tab.path)))
+
+  return collectWorkspaceFiles(state.treeData)
+    .map((entry) => {
+      const relative = relativePath(state.rootPath, entry.path)
+      const name = pathBaseName(entry.path)
+      const score = scoreQuickOpenItem(name, relative, needle)
+      return {
+        path: entry.path,
+        name,
+        relativePath: relative,
+        isOpen: openPaths.has(normalizePath(entry.path)),
+        score,
+      }
+    })
+    .filter((entry) => Number.isFinite(entry.score))
+    .sort((left, right) => {
+      if (left.score !== right.score) return left.score - right.score
+      if (left.isOpen !== right.isOpen) return left.isOpen ? -1 : 1
+      if (left.name.length !== right.name.length) return left.name.length - right.name.length
+      return left.relativePath.localeCompare(right.relativePath, undefined, { numeric: true, sensitivity: 'base' })
+    })
+    .slice(0, 80)
+}
+
+function scoreQuickOpenItem(name, relativePath, needle) {
+  if (!needle) return 10
+
+  const fileName = name.toLowerCase()
+  const filePath = relativePath.toLowerCase()
+  if (fileName === needle) return 0
+  if (fileName.startsWith(needle)) return 1
+  if (filePath.startsWith(needle)) return 2
+  if (fileName.includes(needle)) return 3
+  if (filePath.includes(needle)) return 4
+  return Number.POSITIVE_INFINITY
+}
+
+async function confirmQuickOpenSelection(index = state.quickOpen.highlightedIndex) {
+  const item = state.quickOpen.items[index]
+  if (!item) return
+  closeQuickOpen()
+  expandAncestors(item.path)
+  setSelectedItem(item.path, 'file')
+  await openFile(item.path, item.name)
+}
+
+function handleQuickOpenKeydown(event) {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    closeQuickOpen()
+    return
+  }
+
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    state.quickOpen.highlightedIndex = Math.min(state.quickOpen.items.length - 1, state.quickOpen.highlightedIndex + 1)
+    renderQuickOpen()
+    return
+  }
+
+  if (event.key === 'ArrowUp') {
+    event.preventDefault()
+    state.quickOpen.highlightedIndex = Math.max(0, state.quickOpen.highlightedIndex - 1)
+    renderQuickOpen()
+    return
+  }
+
+  if (event.key === 'Enter') {
+    event.preventDefault()
+    confirmQuickOpenSelection()
+  }
+}
+
 function updateTerminalContext() {
   const cwd = getTerminalCwd() || state.terminal.cwd
   state.terminal.cwd = cwd || ''
@@ -2097,7 +2840,19 @@ function handleGlobalKeydown(event) {
     }
     return
   }
+  if (!quickOpenOverlay.classList.contains('hidden')) {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      closeQuickOpen()
+    }
+    return
+  }
   if (!inputOverlay.classList.contains('hidden')) return
+  if (event.altKey && event.key === 'Enter' && state.ai.response && state.editor && getActiveTab()) {
+    event.preventDefault()
+    insertAiResponseIntoEditor()
+    return
+  }
   if (event.key === 'F5') {
     event.preventDefault()
     runActivePythonFile()
@@ -2113,9 +2868,17 @@ function handleGlobalKeydown(event) {
     event.preventDefault()
     if (state.activeTabId) closeTab(state.activeTabId)
   }
+  if (key === 'p' && !event.altKey && !event.shiftKey) {
+    event.preventDefault()
+    openQuickOpen()
+  }
   if (key === 's' && event.shiftKey) {
     event.preventDefault()
     saveAllTabs()
+  }
+  if (key === 't' && event.shiftKey) {
+    event.preventDefault()
+    reopenLastClosedTab()
   }
   if (key === 'enter') {
     event.preventDefault()
